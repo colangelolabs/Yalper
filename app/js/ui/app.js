@@ -14,7 +14,7 @@ const ERROR_COPY = {
   },
   [Code.MIC_DENIED]: {
     title: 'Microphone blocked',
-    text: "Allow the microphone for this site in your browser's settings, then try again.",
+    text: "Allow the microphone for this site in your browser's settings, then reload the page.",
   },
   [Code.NO_MIC]: {
     title: 'No microphone found',

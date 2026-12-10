@@ -278,7 +278,6 @@ body {
 .tiles {
   display: flex;
   flex: 1 1 0;
-  align-items: center;
   gap: 10px;
 }
 
@@ -291,7 +290,9 @@ body {
   gap: 10px;
   min-width: 0;
   height: 100%;
+  min-height: min-content;
   max-height: 15rem;
+  margin-block: auto;
   padding: 8px 4px;
   border: 2px solid var(--line);
   border-radius: 20px;
