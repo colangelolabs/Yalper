@@ -4,8 +4,8 @@
 //
 // START: { name }
 // GAME:  { name, target, phase, hasWord, hasMimic, error }
-//   target  what the next recording is: the word or the mimic; only SELECT
-//           and NEW_ROUND change it
+//   target  the clip being recorded, or last recorded (the word or the mimic);
+//           null until a recording starts. RECORD sets it, NEW_ROUND clears it
 //   phase   what is in progress; recording includes opening the microphone
 //   error   the reason of the last failure, or null
 //
@@ -35,7 +35,6 @@ export const Event = Object.freeze({
   PROCESSED: 'processed',
   RECORD: 'record',
   RECORDED: 'recorded',
-  SELECT: 'select',
   START: 'start',
 });
 
@@ -44,7 +43,7 @@ const freshRound = Object.freeze({
   hasMimic: false,
   hasWord: false,
   phase: Phase.IDLE,
-  target: Target.WORD,
+  target: null,
 });
 
 export const initialState = Object.freeze({ name: State.START });
@@ -65,10 +64,8 @@ function whenIdle(state, event, detail) {
     case Event.NEW_ROUND:
       return update(state, freshRound);
     case Event.RECORD:
-      return update(state, { error: null, phase: Phase.RECORDING });
-    case Event.SELECT:
-      return Object.values(Target).includes(detail) && detail !== state.target
-        ? update(state, { target: detail })
+      return Object.values(Target).includes(detail)
+        ? update(state, { error: null, phase: Phase.RECORDING, target: detail })
         : state;
     default:
       return state;
@@ -93,7 +90,7 @@ function whenBusy(state, event, detail) {
 }
 
 // detail is the reason for FAIL (an opaque string kept as error) and the
-// target for SELECT.
+// target for RECORD.
 export function transition(state, event, detail) {
   if (state.name === State.START) return event === Event.START ? firstRound : state;
   return state.phase === Phase.IDLE ? whenIdle(state, event, detail) : whenBusy(state, event, detail);

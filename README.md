@@ -2,14 +2,14 @@
 
 Yalper is a reverse-speech party game for one phone passed between players. Yalper is "replay" backwards.
 
-After the Start page the whole game happens on one screen with two numbered tiles:
+After the Start page the whole game happens on one screen with two cards, which you swipe between or reach by tapping the dots under them:
 
-1. The word: say a word or phrase (up to 10 seconds), then play it as recorded or backwards.
-2. The mimic: copy the backwards sound, then play your mimic backwards; a good copy sounds like the original.
+1. The word ("Say a word"): say a word or phrase (up to 10 seconds), then play it as recorded or backwards.
+2. The mimic ("Mimic it"): copy the backwards sound, then play your mimic backwards; a good copy sounds like the original. A small button on this card plays the word backwards again, so you can practise without swiping back.
 
-Each tile has two round buttons, play (right-pointing triangle) and play backwards (left-pointing triangle with a bar). While a clip plays its button shows a stop square. Friends guess from the mimic played backwards; playing the word as recorded is the reveal. The dock holds a 1 / 2 switch that says which tile the next recording fills, and the record button with its countdown ring.
+Each card has its own record button with a countdown ring, so the card you are on is the clip you record, and two round play buttons: play (right-pointing triangle) and play backwards (left-pointing triangle with a bar). While a clip plays its button shows a stop square. Friends guess from the mimic played backwards; playing the word as recorded is the reveal.
 
-The switch moves only when you move it, and recording into a tile that already has a clip replaces it once the new one is processed. Nothing plays by itself and no step is locked: a play button is disabled only while its clip does not exist yet, and every control but the record button waits while a recording or its processing is under way. The reset button in the top bar starts a new round: it clears both clips and sets the switch back to 1. Apart from the name, the numerals and the seconds left while recording, the screen has no text; controls are icons with accessible names, and only errors show a sentence.
+Recording into a card that already has a clip replaces it once the new one is processed. Nothing plays by itself and no step is locked: a play button is disabled only while its clip does not exist yet. While a recording or its processing is under way the cards cannot be swiped and every control but the record button being used waits. The reset button in the top bar starts a new round: it clears both clips and returns to the first card. Apart from the name, the card labels and numerals and the seconds left while recording, the screen has no text; controls are icons with accessible names, and only errors show a sentence, on the card whose recording failed.
 
 ## Privacy
 
@@ -51,5 +51,5 @@ The service worker caches the app so it opens offline, and fetches the network f
 ## Where to build next
 
 - `app/js/audio/index.js` is the audio interface: recording, decoding, trimming, reversing and playback. Screens import only this file.
-- `app/js/game/flow.js` is the pure state machine for the game: what the next recording is, which clips exist, what is in progress and the current error. Rounds, scoring and prompts belong here and in new modules beside it.
+- `app/js/game/flow.js` is the pure state machine for the game: which clip is being recorded, which clips exist, what is in progress and the current error. Rounds, scoring and prompts belong here and in new modules beside it.
 - `app/js/ui/app.js` renders the flow's state into the Start page and the game screen in `app/index.html`.

@@ -3,13 +3,14 @@ import { test } from 'node:test';
 import { Event, Phase, State, Target, hasClip, initialState, transition } from '../app/js/game/flow.js';
 
 const run = (state, ...events) => events.reduce((current, event) => transition(current, event), state);
+const record = (state, target) => transition(state, Event.RECORD, target);
+const recordAndProcess = (state, target) => run(record(state, target), Event.RECORDED, Event.PROCESSED);
 
 const opened = transition(initialState, Event.START);
-const recordingWord = transition(opened, Event.RECORD);
+const recordingWord = record(opened, Target.WORD);
 const processingWord = transition(recordingWord, Event.RECORDED);
 const wordReady = transition(processingWord, Event.PROCESSED);
-const mimicTarget = transition(wordReady, Event.SELECT, Target.MIMIC);
-const recordingMimic = transition(mimicTarget, Event.RECORD);
+const recordingMimic = record(wordReady, Target.MIMIC);
 const processingMimic = transition(recordingMimic, Event.RECORDED);
 const bothReady = transition(processingMimic, Event.PROCESSED);
 
@@ -26,28 +27,24 @@ const fresh = {
   hasMimic: false,
   hasWord: false,
   phase: Phase.IDLE,
-  target: Target.WORD,
+  target: null,
 };
 
-test('starts on the start page and START opens a clean game aimed at the word', () => {
+test('starts on the start page and START opens a clean game with no target yet', () => {
   assert.equal(initialState.name, State.START);
   assert.equal(opened.name, State.GAME);
   assert.deepEqual(shape(opened), fresh);
 });
 
-test('the switch changes the target only when idle', () => {
-  assert.equal(transition(opened, Event.SELECT, Target.MIMIC).target, Target.MIMIC);
-  assert.equal(run(mimicTarget, Event.SELECT).target, Target.MIMIC);
-  assert.equal(transition(mimicTarget, Event.SELECT, Target.WORD).target, Target.WORD);
-  assert.equal(transition(opened, Event.SELECT, Target.WORD), opened);
-  for (const busy of [recordingWord, processingWord, recordingMimic, processingMimic]) {
-    assert.equal(transition(busy, Event.SELECT, busy.target === Target.WORD ? Target.MIMIC : Target.WORD), busy);
-  }
+test('a record event carries the target it records', () => {
+  assert.deepEqual(shape(record(opened, Target.WORD)), { ...fresh, phase: Phase.RECORDING, target: Target.WORD });
+  assert.deepEqual(shape(record(opened, Target.MIMIC)), { ...fresh, phase: Phase.RECORDING, target: Target.MIMIC });
 });
 
-test('the switch refuses a target that does not exist', () => {
+test('a record event with no real target is ignored', () => {
   for (const detail of [undefined, null, '', 'both', 'constructor', 'hasWord']) {
-    assert.equal(transition(opened, Event.SELECT, detail), opened);
+    assert.equal(record(opened, detail), opened);
+    assert.equal(record(bothReady, detail), bothReady);
   }
 });
 
@@ -56,7 +53,6 @@ test('recording and processing the word, then the mimic', () => {
     [recordingWord, Phase.RECORDING, Target.WORD, false, false],
     [processingWord, Phase.PROCESSING, Target.WORD, false, false],
     [wordReady, Phase.IDLE, Target.WORD, true, false],
-    [mimicTarget, Phase.IDLE, Target.MIMIC, true, false],
     [recordingMimic, Phase.RECORDING, Target.MIMIC, true, false],
     [processingMimic, Phase.PROCESSING, Target.MIMIC, true, false],
     [bothReady, Phase.IDLE, Target.MIMIC, true, true],
@@ -72,24 +68,29 @@ test('hasClip reads the flag of the asked target, not the current one', () => {
   assert.equal(hasClip(opened, Target.MIMIC), false);
   assert.equal(hasClip(wordReady, Target.WORD), true);
   assert.equal(hasClip(wordReady, Target.MIMIC), false);
-  assert.equal(hasClip(mimicTarget, Target.WORD), true);
+  assert.equal(hasClip(bothReady, Target.WORD), true);
   assert.equal(hasClip(bothReady, Target.MIMIC), true);
 });
 
-test('the target never moves by itself', () => {
+test('the target is remembered after the clip is processed', () => {
   assert.equal(wordReady.target, Target.WORD);
   assert.equal(bothReady.target, Target.MIMIC);
-  assert.equal(transition(bothReady, Event.RECORD).target, Target.MIMIC);
 });
 
-test('the mimic can be recorded with no word', () => {
-  const selected = transition(opened, Event.SELECT, Target.MIMIC);
-  const done = run(selected, Event.RECORD, Event.RECORDED, Event.PROCESSED);
+test('the mimic can be recorded before the word', () => {
+  const done = recordAndProcess(opened, Target.MIMIC);
   assert.deepEqual(shape(done), { ...fresh, hasMimic: true, target: Target.MIMIC });
+  assert.equal(hasClip(done, Target.WORD), false);
+});
+
+test('a record event is ignored while busy, whatever its target', () => {
+  for (const busy of [recordingWord, processingWord, recordingMimic, processingMimic]) {
+    for (const target of Object.values(Target)) assert.equal(record(busy, target), busy);
+  }
 });
 
 test('a re-record keeps the clip until the new one is processed', () => {
-  const again = transition(bothReady, Event.RECORD);
+  const again = record(bothReady, Target.MIMIC);
   assert.equal(again.phase, Phase.RECORDING);
   assert.equal(again.hasMimic, true);
   assert.equal(again.hasWord, true);
@@ -100,7 +101,7 @@ test('a re-record keeps the clip until the new one is processed', () => {
 });
 
 test('a re-record keeps the clip when it fails or is cancelled', () => {
-  const again = transition(bothReady, Event.RECORD);
+  const again = record(bothReady, Target.MIMIC);
   const cancelled = transition(again, Event.CANCEL);
   assert.deepEqual(shape(cancelled), shape(bothReady));
   const failedRecording = transition(again, Event.FAIL, 'mic-busy');
@@ -112,24 +113,23 @@ test('a re-record keeps the clip when it fails or is cancelled', () => {
   assert.equal(failedProcessing.phase, Phase.IDLE);
 });
 
-test('re-recording one slot leaves the other alone', () => {
-  const reWord = run(transition(bothReady, Event.SELECT, Target.WORD), Event.RECORD, Event.RECORDED, Event.PROCESSED);
+test('re-recording one clip leaves the other alone', () => {
+  const reWord = recordAndProcess(bothReady, Target.WORD);
   assert.equal(reWord.hasWord, true);
   assert.equal(reWord.hasMimic, true);
   assert.equal(reWord.target, Target.WORD);
 });
 
-test('a new round clears both clips and the error and aims at the word', () => {
+test('a new round clears both clips, the error and the target', () => {
   const failed = transition(recordingMimic, Event.FAIL, 'mic-denied');
-  for (const from of [bothReady, mimicTarget, failed]) {
+  for (const from of [bothReady, wordReady, failed, opened]) {
     const next = transition(from, Event.NEW_ROUND);
     assert.equal(next.name, State.GAME);
     assert.deepEqual(shape(next), fresh);
   }
-  assert.deepEqual(shape(transition(opened, Event.NEW_ROUND)), fresh);
 });
 
-test('a failure while recording or processing returns to idle on the same target', () => {
+test('a failure returns to idle and remembers the target that failed', () => {
   const cases = [
     [recordingWord, Target.WORD, false],
     [processingWord, Target.WORD, false],
@@ -147,14 +147,17 @@ test('a failure while recording or processing returns to idle on the same target
   assert.equal(transition(recordingWord, Event.FAIL).error, 'unknown');
 });
 
-test('an error stays through the switch and clears when the next recording starts', () => {
+test('an error clears when the next recording starts, on the same card or the other', () => {
   const failed = transition(processingWord, Event.FAIL, 'decode-failed');
-  assert.equal(transition(failed, Event.SELECT, Target.MIMIC).error, 'decode-failed');
-  const retrying = transition(failed, Event.RECORD);
+  const retrying = record(failed, failed.target);
   assert.equal(retrying.error, null);
   assert.equal(retrying.phase, Phase.RECORDING);
   assert.equal(retrying.target, Target.WORD);
   assert.equal(run(retrying, Event.RECORDED, Event.PROCESSED).hasWord, true);
+
+  const other = record(failed, Target.MIMIC);
+  assert.equal(other.error, null);
+  assert.equal(other.target, Target.MIMIC);
 });
 
 test('cancelling a recording returns to idle without an error', () => {
@@ -175,25 +178,23 @@ test('events that make no sense in a state are ignored', () => {
     [initialState, Event.PROCESSED],
     [initialState, Event.FAIL],
     [initialState, Event.CANCEL],
-    [initialState, Event.SELECT],
     [initialState, Event.NEW_ROUND],
+    [initialState, 'select'],
     [initialState, 'unknown'],
     [opened, Event.START],
     [opened, Event.RECORDED],
     [opened, Event.PROCESSED],
     [opened, Event.FAIL],
     [opened, Event.CANCEL],
+    [opened, 'select'],
     [opened, 'unknown'],
     [bothReady, Event.START],
     [recordingWord, Event.START],
-    [recordingWord, Event.RECORD],
     [recordingWord, Event.PROCESSED],
     [recordingWord, Event.NEW_ROUND],
-    [processingWord, Event.RECORD],
     [processingWord, Event.RECORDED],
     [processingWord, Event.NEW_ROUND],
     [recordingMimic, Event.PROCESSED],
-    [recordingMimic, Event.SELECT],
     [processingMimic, Event.RECORDED],
     [processingMimic, Event.CANCEL],
     [processingMimic, 'unknown'],
@@ -204,7 +205,7 @@ test('events that make no sense in a state are ignored', () => {
 });
 
 test('states are frozen', () => {
-  for (const state of [initialState, opened, recordingWord, wordReady, mimicTarget, bothReady]) {
+  for (const state of [initialState, opened, recordingWord, wordReady, bothReady]) {
     assert.ok(Object.isFrozen(state));
   }
 });
