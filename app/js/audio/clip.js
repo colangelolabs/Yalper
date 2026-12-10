@@ -1,6 +1,6 @@
 import { AudioError, AudioErrorCode } from './errors.js';
 import { reverseChannels } from './reverse.js';
-import { MIN_CLIP_SECONDS, trimChannels } from './trim.js';
+import { trimChannels } from './trim.js';
 
 function toBuffer(context, channels, sampleRate) {
   const buffer = context.createBuffer(channels.length, channels[0].length, sampleRate);
@@ -23,7 +23,7 @@ export async function buildClip(blob, context) {
   for (let i = 0; i < decoded.numberOfChannels; i++) channels.push(decoded.getChannelData(i));
 
   const trimmed = trimChannels(channels, decoded.sampleRate);
-  if (!trimmed || trimmed[0].length < decoded.sampleRate * MIN_CLIP_SECONDS) {
+  if (!trimmed) {
     throw new AudioError(AudioErrorCode.TOO_QUIET);
   }
 
