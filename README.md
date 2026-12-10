@@ -2,11 +2,13 @@
 
 Yalper is a reverse-speech party game for one phone passed between players. Yalper is "replay" backwards.
 
-1. Record a word or phrase (up to 10 seconds).
-2. Hear it played backwards, as often as you like.
-3. Record yourself mimicking the backwards sound.
-4. The app reverses your mimic. If you copied well, it sounds like the original.
-5. The next player guesses what was said, then you reveal the original.
+After the Start page the whole game happens on one screen with three steps:
+
+1. Say a word or phrase (up to 10 seconds) and hear it played backwards, as often as you like.
+2. Mimic the backwards sound. The app reverses your mimic, so a good copy sounds like the original.
+3. The next player guesses what was said, then Reveal plays the original.
+
+One record button serves whichever recording is due. Redo on a step discards that step's clip (redoing the word also discards the mimic), and New round starts over on the same screen.
 
 ## Privacy
 
@@ -48,5 +50,5 @@ The service worker caches the app so it opens offline, and fetches the network f
 ## Where to build next
 
 - `app/js/audio/index.js` is the audio interface: recording, decoding, trimming, reversing and playback. Screens import only this file.
-- `app/js/game/flow.js` is the pure state machine for the loop. Rounds, scoring and prompts belong here and in new modules beside it.
-- `app/js/ui/app.js` renders the flow's state into the screens in `app/index.html`.
+- `app/js/game/flow.js` is the pure state machine for the game: which clips exist, what is in progress and the current error. Rounds, scoring and prompts belong here and in new modules beside it.
+- `app/js/ui/app.js` renders the flow's state into the Start page and the game screen in `app/index.html`.
