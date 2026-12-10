@@ -24,12 +24,16 @@ const START_LEAD_SECONDS = 0.1;
 // gives up when the number it started with is no longer current.
 let playId = 0;
 
+// Longest play() waits for resume() to settle; a context that runs while the
+// promise stays pending still plays.
+const RESUME_WAIT_MS = 500;
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function startWhenReady(id, buffer, onEnded) {
   const ctx = getContext();
   // iOS suspends the context after recording and after backgrounding.
-  await ctx.resume().catch(() => {});
+  await Promise.race([ctx.resume().catch(() => {}), sleep(RESUME_WAIT_MS)]);
   if (id !== playId) return;
   const wait = msUntilSettled();
   if (wait > 0) await sleep(wait);
