@@ -20,115 +20,77 @@
   <main class="app" id="app">
     <p class="sr-only" id="status" role="status" aria-live="polite" aria-atomic="true"></p>
 
-    <section class="screen" data-screen="home" aria-labelledby="home-title">
+    <section class="screen" data-screen="start" aria-labelledby="start-title">
       <div class="screen-top">
-        <h1 class="wordmark" id="home-title" tabindex="-1" data-focus>Yalper<span class="wordmark-echo" aria-hidden="true">Yalper</span></h1>
+        <h1 class="wordmark" id="start-title">Yalper<span class="wordmark-echo" aria-hidden="true">Yalper</span></h1>
         <p class="lede">Say a word. Hear it backwards. Mimic the weird sound. Then the next person guesses what you said.</p>
       </div>
       <div class="screen-bottom">
+        <p class="note" data-unsupported hidden>This browser can't run Yalper. Recording needs a secure (https) page and a browser with microphone and Web Audio support. Open this page in current Safari (iOS 14.5 or later) or Chrome.</p>
         <p class="note">Yalper needs your microphone. Your audio never leaves this device.</p>
         <button class="btn btn-primary" type="button" data-action="start">Start</button>
       </div>
     </section>
 
-    <section class="screen" data-screen="record-original" aria-labelledby="record-original-title" hidden>
-      <div class="screen-top">
-        <h2 class="title" id="record-original-title" tabindex="-1" data-focus>Say something</h2>
-        <p class="lede">Tap the big button, say a word or a short phrase, then tap again to stop.</p>
-      </div>
-      <div class="recorder">
-        <div class="ring-wrap">
+    <section class="screen" data-screen="game" aria-labelledby="game-title" hidden>
+      <header class="game-head">
+        <h1 class="mini-mark" id="game-title" tabindex="-1" data-focus>Yalper</h1>
+        <p class="tagline">Say it, flip it, mimic it, guess it.</p>
+      </header>
+
+      <ol class="steps">
+        <li class="step" data-step="1">
+          <span class="step-num" aria-hidden="true">1</span>
+          <div class="step-body">
+            <h2 class="step-title">Say a word</h2>
+            <p class="step-note" data-note></p>
+            <div class="step-actions" data-actions hidden>
+              <button class="btn btn-secondary btn-sm" type="button" data-action="play-word" data-locks>Play backwards</button>
+              <button class="btn btn-secondary btn-sm btn-redo" type="button" data-action="redo-word" data-locks aria-label="Redo the word">Redo</button>
+            </div>
+          </div>
+        </li>
+        <li class="step" data-step="2">
+          <span class="step-num" aria-hidden="true">2</span>
+          <div class="step-body">
+            <h2 class="step-title">Mimic it backwards</h2>
+            <p class="step-note" data-note></p>
+            <div class="step-actions" data-actions hidden>
+              <button class="btn btn-secondary btn-sm" type="button" data-action="play-mimic" data-locks>Play mimic backwards</button>
+              <button class="btn btn-secondary btn-sm btn-redo" type="button" data-action="redo-mimic" data-locks aria-label="Redo the mimic">Redo</button>
+            </div>
+          </div>
+        </li>
+        <li class="step" data-step="3">
+          <span class="step-num" aria-hidden="true">3</span>
+          <div class="step-body">
+            <h2 class="step-title">Guess, then reveal</h2>
+            <p class="step-note" data-note></p>
+            <div class="step-actions" data-actions hidden>
+              <button class="btn btn-primary btn-sm" type="button" data-action="reveal" data-locks data-reveal>Reveal</button>
+            </div>
+          </div>
+        </li>
+      </ol>
+
+      <div class="dock">
+        <div class="alert" data-alert hidden>
+          <p class="alert-title" data-alert-title></p>
+          <p class="alert-text" data-alert-text></p>
+          <button class="btn btn-secondary btn-sm" type="button" data-action="retry">Try again</button>
+        </div>
+        <div class="ring-wrap" data-record-area>
           <svg class="ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
             <circle class="ring-track" cx="50" cy="50" r="46"></circle>
             <circle class="ring-arc" cx="50" cy="50" r="46"></circle>
           </svg>
           <button class="record-btn" type="button" data-action="record">
             <span class="record-icon" aria-hidden="true"></span>
-            <span class="record-label">Tap to record</span>
+            <span class="record-label" data-record-label>Record your word</span>
+            <span class="record-time" data-record-time aria-hidden="true"></span>
           </button>
         </div>
-        <p class="countdown" data-countdown></p>
-      </div>
-      <div class="screen-bottom"></div>
-    </section>
-
-    <section class="screen" data-screen="processing" aria-labelledby="processing-title" hidden>
-      <div class="screen-top">
-        <h2 class="title" id="processing-title" tabindex="-1" data-focus>Flipping it&hellip;</h2>
-      </div>
-      <div class="recorder">
-        <div class="spinner" aria-hidden="true"></div>
-      </div>
-      <div class="screen-bottom"></div>
-    </section>
-
-    <section class="screen" data-screen="listen" aria-labelledby="listen-title" hidden>
-      <div class="screen-top">
-        <h2 class="title" id="listen-title" tabindex="-1" data-focus>Backwards!</h2>
-        <p class="lede">That is what you said, flipped. Listen as many times as you like.</p>
-      </div>
-      <div class="player">
-        <div class="wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-        <button class="btn btn-secondary" type="button" data-action="replay-original">Replay</button>
-      </div>
-      <div class="screen-bottom">
-        <button class="btn btn-primary" type="button" data-action="mimic">Ready to mimic</button>
-        <button class="btn btn-secondary" type="button" data-action="rerecord">Record again</button>
-      </div>
-    </section>
-
-    <section class="screen" data-screen="record-attempt" aria-labelledby="record-attempt-title" hidden>
-      <div class="screen-top">
-        <h2 class="title" id="record-attempt-title" tabindex="-1" data-focus>Now you</h2>
-        <p class="lede">Copy the backwards sound as closely as you can, weird bits included.</p>
-      </div>
-      <div class="recorder">
-        <div class="ring-wrap">
-          <svg class="ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-            <circle class="ring-track" cx="50" cy="50" r="46"></circle>
-            <circle class="ring-arc" cx="50" cy="50" r="46"></circle>
-          </svg>
-          <button class="record-btn" type="button" data-action="record">
-            <span class="record-icon" aria-hidden="true"></span>
-            <span class="record-label">Tap to record</span>
-          </button>
-        </div>
-        <p class="countdown" data-countdown></p>
-      </div>
-      <div class="screen-bottom">
-        <button class="btn btn-secondary" type="button" data-action="replay-original" data-locks-with-recording>Hear the backwards clip again</button>
-      </div>
-    </section>
-
-    <section class="screen" data-screen="result" aria-labelledby="result-title" hidden>
-      <div class="screen-top">
-        <h2 class="title" id="result-title" tabindex="-1" data-focus>Your mimic, flipped back</h2>
-        <p class="lede">Pass the phone. What was said? Guess out loud, then hit Reveal.</p>
-      </div>
-      <div class="player">
-        <div class="wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-        <button class="btn btn-secondary" type="button" data-action="replay-attempt">Replay the mimic</button>
-        <div class="panel" data-reveal-panel hidden>
-          <p class="panel-title">The original</p>
-          <button class="btn btn-secondary" type="button" data-action="play-original">Play the original</button>
-        </div>
-      </div>
-      <div class="screen-bottom">
-        <button class="btn btn-primary" type="button" data-action="reveal">Reveal</button>
-        <button class="btn btn-secondary" type="button" data-action="mimic-again">Try the mimic again</button>
-        <button class="btn btn-secondary" type="button" data-action="play-again">Play again</button>
-      </div>
-    </section>
-
-    <section class="screen" data-screen="error" aria-labelledby="error-title" hidden>
-      <div class="screen-top">
-        <h2 class="title" id="error-title" tabindex="-1" data-focus data-error-title></h2>
-        <p class="lede" data-error-message></p>
-        <p class="note" data-error-hint></p>
-      </div>
-      <div class="screen-bottom">
-        <button class="btn btn-primary" type="button" data-action="retry">Try again</button>
-        <button class="btn btn-secondary" type="button" data-action="quit">Back to start</button>
+        <button class="btn btn-primary" type="button" data-action="new-round" data-locks hidden>New round</button>
       </div>
     </section>
 
