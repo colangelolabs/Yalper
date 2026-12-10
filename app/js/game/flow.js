@@ -58,6 +58,8 @@ const clipFlag = {
   [Target.WORD]: 'hasWord',
 };
 
+export const hasClip = (state, target) => state[clipFlag[target]];
+
 function whenIdle(state, event, detail) {
   switch (event) {
     case Event.NEW_ROUND:

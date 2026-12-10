@@ -86,6 +86,121 @@ body {
 /* The scroll area keeps room around its content so focus outlines are not clipped. */
 .screen-top,
 .steps {
+  min-height: 0;
+  margin: -6px;
+  padding: 6px;
+  overflow-y: auto;
+}
+
+.screen-top { padding-top: 14px; }
+
+.screen-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Wordmark: the name mirrored below itself, as "Yalper" is "replay" reversed. */
+.wordmark {
+  margin: 0;
+  color: var(--accent);
+  font-size: clamp(3.25rem, 19vw, 5.5rem);
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.wordmark-echo {
+  display: block;
+  margin-top: 0.04em;
+  color: var(--text);
+  opacity: 0.16;
+  transform: scaleY(-1);
+  user-select: none;
+}
+
+.lede {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.125rem;
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 24px;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:active { transform: scale(0.98); }
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-primary {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.btn-secondary {
+  color: var(--text);
+  background: transparent;
+  border-color: var(--line);
+}
+
+.btn-quiet {
+  min-height: 48px;
+  color: var(--muted);
+  background: transparent;
+  border-color: var(--line);
+}
+
+.btn-sm {
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-size: 0.9375rem;
+}
+
+.game-head { flex: none; }
+
+.mini-mark {
+  margin: 0;
+  color: var(--accent);
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.tagline {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.steps {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -144,6 +259,7 @@ body {
   gap: 8px;
   width: auto;
   min-width: 0;
+  padding-inline: 8px;
 }
 
 /* The arrow points the way the clip runs: right as recorded, left backwards. */
@@ -171,6 +287,8 @@ body {
   align-items: center;
   gap: 8px;
 }
+
+.dock > .btn { width: 100%; }
 
 .switch {
   display: flex;

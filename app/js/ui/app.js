@@ -1,5 +1,5 @@
 import * as audio from '../audio/index.js';
-import { Event, Phase, State, Target, initialState, transition } from '../game/flow.js';
+import { Event, Phase, State, Target, hasClip, initialState, transition } from '../game/flow.js';
 
 const Code = audio.AudioErrorCode;
 
@@ -111,10 +111,6 @@ function stopRing() {
   cancelAnimationFrame(ringFrame);
 }
 
-function hasClip(slot) {
-  return slot === Target.MIMIC ? state.hasMimic : state.hasWord;
-}
-
 function renderSteps(busy) {
   const status = STATUS[state.phase];
   Object.entries(notes).forEach(([slot, { idleText, note }]) => {
@@ -122,7 +118,7 @@ function renderSteps(busy) {
   });
   playButtons.forEach(({ button, idleText, label, sound }) => {
     const isPlaying = playing === sound;
-    button.disabled = busy || !hasClip(SOUNDS[sound].clip);
+    button.disabled = busy || !hasClip(state, SOUNDS[sound].clip);
     button.classList.toggle('is-playing', isPlaying);
     label.textContent = isPlaying ? 'Stop' : idleText;
   });
@@ -275,8 +271,9 @@ function onRecordTap() {
 const actions = {
   'new-round': () => {
     stopPlayback();
+    if (!dispatch(Event.NEW_ROUND)) return;
     clips = { [Target.MIMIC]: null, [Target.WORD]: null };
-    if (dispatch(Event.NEW_ROUND)) announce('New round. Record the word.');
+    announce('New round. Record the word.');
   },
   play: (button) => togglePlayback(button.dataset.sound),
   record: onRecordTap,

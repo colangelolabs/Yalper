@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Event, Phase, State, Target, initialState, transition } from '../app/js/game/flow.js';
+import { Event, Phase, State, Target, hasClip, initialState, transition } from '../app/js/game/flow.js';
 
 const run = (state, ...events) => events.reduce((current, event) => transition(current, event), state);
 
@@ -65,6 +65,15 @@ test('recording and processing the word, then the mimic', () => {
     assert.equal(state.name, State.GAME);
     assert.deepEqual(shape(state), { error: null, hasMimic, hasWord, phase, target });
   }
+});
+
+test('hasClip reads the flag of the asked target, not the current one', () => {
+  assert.equal(hasClip(opened, Target.WORD), false);
+  assert.equal(hasClip(opened, Target.MIMIC), false);
+  assert.equal(hasClip(wordReady, Target.WORD), true);
+  assert.equal(hasClip(wordReady, Target.MIMIC), false);
+  assert.equal(hasClip(mimicTarget, Target.WORD), true);
+  assert.equal(hasClip(bothReady, Target.MIMIC), true);
 });
 
 test('the target never moves by itself', () => {
