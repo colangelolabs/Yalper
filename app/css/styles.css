@@ -79,9 +79,11 @@ body {
   flex: 1;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   min-height: 0;
 }
+
+.screen[data-screen="game"] { gap: 10px; }
 
 /* The scroll area keeps room around its content so focus outlines are not clipped. */
 .screen-top,
