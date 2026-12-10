@@ -2,11 +2,11 @@ export const WINDOW_SECONDS = 0.01;
 export const PAD_SECONDS = 0.15;
 export const THRESHOLD_FLOOR = 0.005;
 export const THRESHOLD_FRACTION = 0.02;
-export const MIN_CLIP_SECONDS = 0.15;
+export const MIN_SOUND_SECONDS = 0.07;
 
 // Finds the span of sound in a clip as { start, end } sample indexes (end is
 // exclusive), padded and clamped to the clip. Returns null when the clip is
-// empty or its sound, before padding, spans less than MIN_CLIP_SECONDS.
+// empty or its sound, before padding, spans less than MIN_SOUND_SECONDS.
 //
 // The level of each short window is the mean of the per-sample peak across
 // channels, so a lone click does not count as sound. The threshold is a
@@ -44,7 +44,7 @@ export function findTrimBounds(channels, sampleRate) {
     }
   }
   if (first === -1) return null;
-  if (last - first < Math.round(sampleRate * MIN_CLIP_SECONDS)) return null;
+  if (last - first < Math.round(sampleRate * MIN_SOUND_SECONDS)) return null;
 
   const pad = Math.round(sampleRate * PAD_SECONDS);
   return { start: Math.max(0, first - pad), end: Math.min(length, last + pad) };

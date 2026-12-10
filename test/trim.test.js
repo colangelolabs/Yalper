@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { reverseChannels } from '../app/js/audio/reverse.js';
 import {
-  MIN_CLIP_SECONDS,
+  MIN_SOUND_SECONDS,
   PAD_SECONDS,
   WINDOW_SECONDS,
   findTrimBounds,
@@ -37,7 +37,7 @@ test('window, pad and minimum sound suit the sample rate used here', () => {
   assert.equal(WINDOW, 40);
   assert.equal(PAD_SECONDS, 0.15);
   assert.equal(PAD, 600);
-  assert.equal(Math.round(RATE * MIN_CLIP_SECONDS), 600);
+  assert.equal(Math.round(RATE * MIN_SOUND_SECONDS), 280);
 });
 
 test('silence, tone, silence is cut to the tone plus pad', () => {
@@ -83,6 +83,11 @@ test('a noise floor at 0.2 percent of the peak is trimmed to within the pad', ()
   assert.ok(bounds.end - bounds.start <= 1200 + 2 * PAD);
 });
 
+test('a level between the floor and 2 percent of the peak is trimmed', () => {
+  const clip = join(tone(2400, 0.015), tone(1200, 1), tone(2400, 0.015));
+  assert.deepEqual(findTrimBounds([clip], RATE), { start: 2400 - PAD, end: 3600 + PAD });
+});
+
 test('noise under the absolute floor is trimmed and the loud part stays', () => {
   const clip = join(tone(2400, 0.004), tone(1200, 0.5), tone(2400, 0.004));
   assert.deepEqual(findTrimBounds([clip], RATE), { start: 2400 - PAD, end: 3600 + PAD });
@@ -108,12 +113,16 @@ test('an empty clip has nothing', () => {
 });
 
 test('sound spanning less than the minimum has nothing, exactly the minimum is kept', () => {
-  assert.equal(findTrimBounds([join(silence(2400), tone(400), silence(2400))], RATE), null);
-  assert.deepEqual(findTrimBounds([join(silence(800), tone(600), silence(800))], RATE), {
+  assert.equal(findTrimBounds([join(silence(2400), tone(240), silence(2400))], RATE), null);
+  assert.deepEqual(findTrimBounds([join(silence(800), tone(280), silence(800))], RATE), {
     start: 200,
-    end: 1400 + PAD,
+    end: 1080 + PAD,
   });
   assert.equal(findTrimBounds([Float32Array.of(0.5)], RATE), null);
+});
+
+test('a blip of a few windows in silence does not count', () => {
+  assert.equal(findTrimBounds([join(silence(2400), tone(3 * WINDOW), silence(2400))], RATE), null);
 });
 
 test('a single-sample click in silence does not count', () => {
