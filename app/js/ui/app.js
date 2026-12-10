@@ -6,49 +6,35 @@ const Code = audio.AudioErrorCode;
 const ERROR_COPY = {
   [Code.DECODE_FAILED]: {
     title: "Couldn't read that",
-    text: 'The recording could not be turned into sound. Record it again.',
+    text: 'Record it again.',
   },
   [Code.MIC_BUSY]: {
     title: 'Microphone busy',
-    text: 'Another app or tab is using the microphone. Close it, then try again.',
+    text: 'Another app is using it. Close that app, then try again.',
   },
   [Code.MIC_DENIED]: {
     title: 'Microphone blocked',
-    text: 'Allow the microphone for this site in your browser settings, then try again. On iPhone, also check Settings, Safari, Microphone. If nothing changes, reload the page.',
+    text: "Allow the microphone for this site in your browser's settings, then try again.",
   },
   [Code.NO_MIC]: {
     title: 'No microphone found',
-    text: 'This device has no microphone the browser can use. Connect one, then try again.',
+    text: 'Connect one, then try again.',
   },
   [Code.RECORDER_FAILED]: {
     title: 'Something went wrong',
-    text: 'The recording could not be finished. Try again.',
+    text: 'Try again.',
   },
   [Code.TOO_QUIET]: {
     title: "Didn't catch that",
-    text: 'The recording was silent or too short. Move closer to the microphone and try again.',
+    text: 'Too quiet or too short. Move closer, then try again.',
   },
 };
 
 const copyFor = (code) => ERROR_COPY[code] || ERROR_COPY[Code.RECORDER_FAILED];
 
-const STATUS = {
-  [Phase.PROCESSING]: 'Flipping it…',
-  [Phase.RECORDING]: 'Listening…',
-};
-
-// Each play button names a clip and the direction it plays.
-const SOUNDS = {
-  'mimic-forward': { clip: Target.MIMIC, way: 'forward', announce: 'Playing your mimic as recorded' },
-  'mimic-reversed': { clip: Target.MIMIC, way: 'reversed', announce: 'Playing your mimic backwards' },
-  reveal: { clip: Target.WORD, way: 'forward', announce: 'Playing the original word' },
-  'word-forward': { clip: Target.WORD, way: 'forward', announce: 'Playing your word as recorded' },
-  'word-reversed': { clip: Target.WORD, way: 'reversed', announce: 'Playing your word backwards' },
-};
-
 const READY_COPY = {
-  [Target.MIMIC]: 'Your mimic is ready. Play it as recorded or backwards.',
-  [Target.WORD]: 'Your word is ready. Play it as recorded or backwards.',
+  [Target.MIMIC]: 'Your mimic is ready.',
+  [Target.WORD]: 'Your word is ready.',
 };
 
 const root = document.getElementById('app');
@@ -57,22 +43,25 @@ const startScreen = root.querySelector('[data-screen="start"]');
 const gameScreen = root.querySelector('[data-screen="game"]');
 const find = (selector) => gameScreen.querySelector(selector);
 
-const notes = Object.fromEntries(
-  [...gameScreen.querySelectorAll('[data-note]')].map((note) => [
-    note.dataset.note,
-    { idleText: note.textContent, note },
-  ]),
+const tiles = Object.fromEntries(
+  [...gameScreen.querySelectorAll('[data-tile]')].map((tile) => [tile.dataset.tile, tile]),
 );
 const playButtons = [...gameScreen.querySelectorAll('[data-action="play"]')].map((button) => {
-  const label = button.querySelector('[data-label]');
-  return { button, idleText: label.textContent, label, sound: button.dataset.sound };
+  const { clip, way } = button.dataset;
+  const idleLabel = button.getAttribute('aria-label');
+  return {
+    button,
+    clip,
+    idleLabel,
+    sound: `${clip}-${way}`,
+    spoken: `Playing the ${clip}${way === 'reversed' ? ' backwards' : ''}`,
+    way,
+  };
 });
 const switchButtons = [...gameScreen.querySelectorAll('[data-action="select"]')];
 const recordButton = find('[data-action="record"]');
-const recordLabel = find('[data-record-label]');
 const recordTime = find('[data-record-time]');
 const newRoundButton = find('[data-action="new-round"]');
-const dock = find('.dock');
 const alertBox = find('[data-alert]');
 const alertTitle = find('[data-alert-title]');
 const alertText = find('[data-alert-text]');
@@ -99,7 +88,7 @@ function startRing(startedAt) {
   const tick = () => {
     const elapsed = (performance.now() - startedAt) / 1000;
     const left = Math.max(0, Math.ceil(audio.MAX_CLIP_SECONDS - elapsed));
-    const text = `${left} s left`;
+    const text = `${left} s`;
     drawRing(Math.min(1, elapsed / audio.MAX_CLIP_SECONDS));
     if (recordTime.textContent !== text) recordTime.textContent = text;
     if (elapsed < audio.MAX_CLIP_SECONDS) ringFrame = requestAnimationFrame(tick);
@@ -111,16 +100,15 @@ function stopRing() {
   cancelAnimationFrame(ringFrame);
 }
 
-function renderSteps(busy) {
-  const status = STATUS[state.phase];
-  Object.entries(notes).forEach(([slot, { idleText, note }]) => {
-    note.textContent = status && slot === state.target ? status : idleText;
+function renderTiles(busy) {
+  Object.entries(tiles).forEach(([clip, tile]) => {
+    tile.classList.toggle('is-processing', state.phase === Phase.PROCESSING && state.target === clip);
   });
-  playButtons.forEach(({ button, idleText, label, sound }) => {
+  playButtons.forEach(({ button, clip, idleLabel, sound }) => {
     const isPlaying = playing === sound;
-    button.disabled = busy || !hasClip(state, SOUNDS[sound].clip);
+    button.disabled = busy || !hasClip(state, clip);
     button.classList.toggle('is-playing', isPlaying);
-    label.textContent = isPlaying ? 'Stop' : idleText;
+    button.setAttribute('aria-label', isPlaying ? idleLabel.replace(/^Play/, 'Stop') : idleLabel);
   });
 }
 
@@ -128,16 +116,16 @@ function renderDock(busy) {
   const { error, phase, target } = state;
   const live = recording !== null;
 
-  dock.classList.toggle('is-recording', live);
+  recordButton.classList.toggle('is-recording', live);
   switchButtons.forEach((button) => {
     button.disabled = busy;
     button.setAttribute('aria-pressed', String(button.dataset.target === target));
   });
   newRoundButton.disabled = busy;
   recordButton.disabled = !(phase === Phase.IDLE || (live && !stopping));
-  recordLabel.textContent = live ? 'Stop recording' : `Record the ${target}`;
+  recordButton.setAttribute('aria-label', live ? 'Stop recording' : `Record the ${target}`);
   if (!live) {
-    recordTime.textContent = `Up to ${audio.MAX_CLIP_SECONDS} s`;
+    recordTime.textContent = '';
     drawRing(0);
   }
 
@@ -156,7 +144,7 @@ function render() {
   if (!inGame) return;
 
   const busy = state.phase !== Phase.IDLE;
-  renderSteps(busy);
+  renderTiles(busy);
   renderDock(busy);
 }
 
@@ -180,7 +168,7 @@ function togglePlayback(sound) {
     render();
     return;
   }
-  const { announce: text, clip, way } = SOUNDS[sound];
+  const { clip, spoken, way } = playButtons.find((entry) => entry.sound === sound);
   const buffer = clips[clip] && clips[clip][way];
   if (!buffer) return;
   playing = sound;
@@ -188,7 +176,7 @@ function togglePlayback(sound) {
     playing = null;
     render();
   });
-  announce(text);
+  announce(spoken);
   render();
 }
 
@@ -275,7 +263,7 @@ const actions = {
     clips = { [Target.MIMIC]: null, [Target.WORD]: null };
     announce('New round. Record the word.');
   },
-  play: (button) => togglePlayback(button.dataset.sound),
+  play: (button) => togglePlayback(`${button.dataset.clip}-${button.dataset.way}`),
   record: onRecordTap,
   retry: beginRecording,
   select: (button) => {

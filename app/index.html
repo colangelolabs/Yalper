@@ -23,7 +23,10 @@
     <section class="screen" data-screen="start" aria-labelledby="start-title">
       <div class="screen-top">
         <h1 class="wordmark" id="start-title">Yalper<span class="wordmark-echo" aria-hidden="true">Yalper</span></h1>
-        <p class="lede">Say a word. Hear it backwards. Mimic the weird sound. Then the next person guesses what you said.</p>
+        <ol class="how">
+          <li>Say a word. Play it backwards.</li>
+          <li>Mimic that sound. Play it backwards and let friends guess.</li>
+        </ol>
       </div>
       <div class="screen-bottom">
         <p class="note" data-unsupported hidden>This browser can't run Yalper. Recording needs a secure (https) page and a browser with microphone and Web Audio support. Open this page in current Safari (iOS 14.5 or later) or Chrome.</p>
@@ -33,88 +36,78 @@
     </section>
 
     <section class="screen" data-screen="game" aria-labelledby="game-title" hidden>
+      <svg class="sprite" aria-hidden="true" focusable="false">
+        <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></symbol>
+        <symbol id="i-back" viewBox="0 0 24 24" fill="currentColor"><path d="M5 5h2.5v14H5zM19 5v14L9.5 12z"/></symbol>
+        <symbol id="i-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+        <symbol id="i-reset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v6h6"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L2 10"/></symbol>
+      </svg>
+
       <header class="game-head">
         <h1 class="mini-mark" id="game-title" tabindex="-1" data-focus>Yalper</h1>
-        <p class="tagline">Say it, flip it, mimic it, guess it.</p>
+        <button class="icon-btn icon-btn-sm" type="button" data-action="new-round" aria-label="New round">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-reset"></use></svg>
+        </button>
       </header>
 
-      <ol class="steps">
-        <li class="step">
-          <span class="step-num" aria-hidden="true">1</span>
-          <div class="step-body" role="group" aria-labelledby="step-1-title">
-            <div class="step-head">
-              <h2 class="step-title" id="step-1-title">The word</h2>
-              <p class="step-note" data-note="word">Say a word or phrase</p>
-            </div>
-            <div class="step-actions">
-              <button class="btn btn-secondary btn-sm btn-play" type="button" data-action="play" data-sound="word-forward">
-                <span class="play-icon" aria-hidden="true"></span>
-                <span data-label>As recorded</span><span class="sr-only">, the word</span>
-              </button>
-              <button class="btn btn-secondary btn-sm btn-play" type="button" data-action="play" data-sound="word-reversed">
-                <span class="play-icon is-reverse" aria-hidden="true"></span>
-                <span data-label>Backwards</span><span class="sr-only">, the word</span>
-              </button>
-            </div>
+      <div class="tiles">
+        <div class="tile" role="group" aria-label="The word" data-tile="word">
+          <span class="tile-num" aria-hidden="true">1</span>
+          <div class="tile-actions">
+            <button class="icon-btn play-btn" type="button" data-action="play" data-clip="word" data-way="forward" aria-label="Play the word">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <use class="when-idle" href="#i-play"></use>
+                <use class="when-playing" href="#i-stop"></use>
+              </svg>
+            </button>
+            <button class="icon-btn play-btn" type="button" data-action="play" data-clip="word" data-way="reversed" aria-label="Play the word backwards">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <use class="when-idle" href="#i-back"></use>
+                <use class="when-playing" href="#i-stop"></use>
+              </svg>
+            </button>
           </div>
-        </li>
-        <li class="step">
-          <span class="step-num" aria-hidden="true">2</span>
-          <div class="step-body" role="group" aria-labelledby="step-2-title">
-            <div class="step-head">
-              <h2 class="step-title" id="step-2-title">The mimic</h2>
-              <p class="step-note" data-note="mimic">Copy the weird sound</p>
-            </div>
-            <div class="step-actions">
-              <button class="btn btn-secondary btn-sm btn-play" type="button" data-action="play" data-sound="mimic-forward">
-                <span class="play-icon" aria-hidden="true"></span>
-                <span data-label>As recorded</span><span class="sr-only">, the mimic</span>
-              </button>
-              <button class="btn btn-secondary btn-sm btn-play" type="button" data-action="play" data-sound="mimic-reversed">
-                <span class="play-icon is-reverse" aria-hidden="true"></span>
-                <span data-label>Backwards</span><span class="sr-only">, the mimic</span>
-              </button>
-            </div>
+        </div>
+        <div class="tile" role="group" aria-label="The mimic" data-tile="mimic">
+          <span class="tile-num" aria-hidden="true">2</span>
+          <div class="tile-actions">
+            <button class="icon-btn play-btn" type="button" data-action="play" data-clip="mimic" data-way="forward" aria-label="Play the mimic">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <use class="when-idle" href="#i-play"></use>
+                <use class="when-playing" href="#i-stop"></use>
+              </svg>
+            </button>
+            <button class="icon-btn play-btn" type="button" data-action="play" data-clip="mimic" data-way="reversed" aria-label="Play the mimic backwards">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <use class="when-idle" href="#i-back"></use>
+                <use class="when-playing" href="#i-stop"></use>
+              </svg>
+            </button>
           </div>
-        </li>
-        <li class="step">
-          <span class="step-num" aria-hidden="true">3</span>
-          <div class="step-body" role="group" aria-labelledby="step-3-title">
-            <div class="step-head">
-              <h2 class="step-title" id="step-3-title">Guess, then reveal</h2>
-            </div>
-            <div class="step-actions">
-              <button class="btn btn-secondary btn-sm btn-play" type="button" data-action="play" data-sound="reveal">
-                <span class="play-icon" aria-hidden="true"></span>
-                <span data-label>Reveal the word</span>
-              </button>
-            </div>
-          </div>
-        </li>
-      </ol>
+        </div>
+      </div>
+
+      <div class="alert" data-alert hidden>
+        <p class="alert-title" data-alert-title></p>
+        <p class="alert-text" data-alert-text></p>
+        <button class="btn btn-secondary btn-sm" type="button" data-action="retry">Try again</button>
+      </div>
 
       <div class="dock">
-        <div class="alert" data-alert hidden>
-          <p class="alert-title" data-alert-title></p>
-          <p class="alert-text" data-alert-text></p>
-          <button class="btn btn-secondary btn-sm" type="button" data-action="retry">Try again</button>
-        </div>
         <div class="switch" role="group" aria-label="Next recording">
-          <button class="switch-btn" type="button" data-action="select" data-target="word" aria-pressed="true">Word</button>
-          <button class="switch-btn" type="button" data-action="select" data-target="mimic" aria-pressed="false">Mimic</button>
+          <button class="switch-btn" type="button" data-action="select" data-target="word" aria-label="Record into 1, the word" aria-pressed="true">1</button>
+          <button class="switch-btn" type="button" data-action="select" data-target="mimic" aria-label="Record into 2, the mimic" aria-pressed="false">2</button>
         </div>
         <div class="ring-wrap">
           <svg class="ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
             <circle class="ring-track" cx="50" cy="50" r="46"></circle>
             <circle class="ring-arc" cx="50" cy="50" r="46"></circle>
           </svg>
-          <button class="record-btn" type="button" data-action="record">
+          <button class="record-btn" type="button" data-action="record" aria-label="Record the word">
             <span class="record-icon" aria-hidden="true"></span>
-            <span class="record-label" data-record-label>Record the word</span>
             <span class="record-time" data-record-time aria-hidden="true"></span>
           </button>
         </div>
-        <button class="btn btn-quiet" type="button" data-action="new-round">New round</button>
       </div>
     </section>
 
