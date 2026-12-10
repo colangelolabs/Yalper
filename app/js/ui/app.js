@@ -45,7 +45,7 @@ const find = (selector) => gameScreen.querySelector(selector);
 
 const track = find('[data-track]');
 const cards = Object.fromEntries(
-  [...gameScreen.querySelectorAll('[data-card]')].map((el) => {
+  [...track.querySelectorAll('.card[data-card]')].map((el) => {
     const arc = el.querySelector('.ring-arc');
     const part = (selector) => el.querySelector(selector);
     return [
