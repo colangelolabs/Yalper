@@ -64,6 +64,11 @@ test('an empty clip has nothing', () => {
   assert.equal(trimChannels([new Float32Array(0)], RATE), null);
 });
 
+test('a single-sample clip is kept when loud and has nothing when silent', () => {
+  assert.deepEqual(findTrimBounds([Float32Array.of(0.5)], RATE), { start: 0, end: 1 });
+  assert.equal(findTrimBounds([Float32Array.of(0)], RATE), null);
+});
+
 test('a single-sample click in silence does not count', () => {
   const clip = silence(2000);
   clip[1000] = 1;

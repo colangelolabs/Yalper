@@ -125,6 +125,7 @@ function setLive(section, live) {
 }
 
 function resetRecorder(section) {
+  stopRing();
   setLive(section, false);
   section.querySelector('.record-btn').disabled = false;
   section.querySelector('[data-countdown]').textContent = `Up to ${audio.MAX_CLIP_SECONDS} seconds`;
@@ -220,6 +221,9 @@ async function beginRecording() {
   const section = currentSection();
   const button = section.querySelector('.record-btn');
   button.disabled = true;
+  section.querySelectorAll('[data-locks-with-recording]').forEach((other) => {
+    other.disabled = true;
+  });
   announce('Waiting for the microphone');
 
   let handle;
