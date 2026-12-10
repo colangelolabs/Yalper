@@ -87,15 +87,12 @@ body {
 .screen[data-screen="game"] { gap: 10px; }
 
 /* The scroll area keeps room around its content so focus outlines are not clipped. */
-.screen-top,
-.tiles {
+.screen-top {
   min-height: 0;
   margin: -6px;
-  padding: 6px;
+  padding: 14px 6px 6px;
   overflow-y: auto;
 }
-
-.screen-top { padding-top: 14px; }
 
 .screen-bottom {
   display: flex;
@@ -275,102 +272,176 @@ body {
   background: var(--text);
 }
 
-.tiles {
-  display: flex;
-  flex: 1 1 0;
-  gap: 10px;
-}
-
-.tile {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-width: 0;
-  height: 100%;
-  min-height: min-content;
-  max-height: 15rem;
-  margin-block: auto;
-  padding: 8px 4px;
-  border: 2px solid var(--line);
-  border-radius: 20px;
-}
-
-.tile.is-processing { border-color: var(--muted); }
-
-.tile.is-processing .play-btn { animation: processing 1s ease-in-out infinite; }
-
-@keyframes processing {
-  0%, 100% { opacity: 0.25; }
-  50% { opacity: 0.6; }
-}
-
-.tile-num {
-  font-size: 3.5rem;
-  font-weight: 900;
-  line-height: 1;
-}
-
-.tile-actions {
-  display: flex;
-  gap: 6px;
-}
-
-.dock {
-  display: flex;
-  flex: none;
-  flex-direction: column;
+.pill {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-}
-
-.switch {
-  display: flex;
-  width: 100%;
-  max-width: 11rem;
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 2px var(--line);
-}
-
-.switch-btn {
-  flex: 1 1 0;
   min-height: 48px;
-  padding: 0 16px;
-  border: 0;
+  padding: 0 16px 0 12px;
+  border: 2px solid var(--line);
   border-radius: 999px;
-  color: var(--muted);
+  color: var(--text);
   background: transparent;
   font: inherit;
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   font-weight: 800;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
-.switch-btn[aria-pressed="true"] {
+.pill .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.pill:active { transform: scale(0.95); }
+
+.pill:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.pill.is-playing {
   color: var(--bg);
   background: var(--text);
 }
 
-.switch-btn:disabled {
-  opacity: 0.55;
+/* Two cards side by side. Each is the track's width less 56px: the end spacers and the
+   gap leave 28px on both sides of a centred card, 18px of which shows its neighbour. */
+.track {
+  display: flex;
+  flex: 1 1 0;
+  gap: 10px;
+  min-height: 0;
+  margin-inline: -20px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar { display: none; }
+
+.track::before,
+.track::after {
+  content: "";
+  flex: none;
+  width: 18px;
+}
+
+/* No swiping while a recording or its processing is under way. */
+.track.is-locked { overflow-x: hidden; }
+
+.card {
+  display: flex;
+  flex: 0 0 calc(100% - 56px);
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px;
+  border: 2px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-snap-align: center;
+}
+
+/* Items keep their size; a card too short for them scrolls instead. */
+.card > * { flex: none; }
+
+.card.is-processing { border-color: var(--muted); }
+
+.card.is-processing .play-btn { animation: processing 1s ease-in-out infinite; }
+
+@keyframes processing {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.6; }
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.card-num {
+  font-size: 3rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.card-label {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+/* Holds card 2's pill; card 1 leaves it empty so both record buttons line up. */
+.card-aside {
+  display: flex;
+  justify-content: center;
+  min-height: 48px;
+}
+
+.card-actions {
+  display: flex;
+  gap: 20px;
+}
+
+.dots {
+  display: flex;
+  flex: none;
+  justify-content: center;
+}
+
+.dot-btn {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dot-btn::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+}
+
+.dot-btn[aria-current]::before {
+  border-color: var(--text);
+  background: var(--text);
+}
+
+.dot-btn:disabled {
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
 .alert {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
-  max-height: 40vh;
-  padding: 12px 14px;
+  padding: 10px 12px;
   border: 2px solid var(--muted);
   border-radius: 16px;
-  overflow-y: auto;
 }
+
+.card.has-error { --ring: 128px; }
+
+.card.has-error .record-icon { width: 28px; height: 28px; }
 
 .alert-title {
   margin: 0;
@@ -386,6 +457,7 @@ body {
   position: relative;
   width: var(--ring);
   height: var(--ring);
+  margin-block: auto;
 }
 
 .ring {

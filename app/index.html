@@ -50,10 +50,29 @@
         </button>
       </header>
 
-      <div class="tiles">
-        <div class="tile" role="group" aria-label="The word" data-tile="word">
-          <span class="tile-num" aria-hidden="true">1</span>
-          <div class="tile-actions">
+      <div class="track" data-track>
+        <div class="card" role="group" aria-label="The word" data-card="word">
+          <div class="card-head">
+            <span class="card-num" aria-hidden="true">1</span>
+            <span class="card-label">Say a word</span>
+          </div>
+          <div class="card-aside"></div>
+          <div class="alert" data-alert hidden>
+            <p class="alert-title" data-alert-title></p>
+            <p class="alert-text" data-alert-text></p>
+            <button class="btn btn-secondary btn-sm" type="button" data-action="retry">Try again</button>
+          </div>
+          <div class="ring-wrap">
+            <svg class="ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+              <circle class="ring-track" cx="50" cy="50" r="46"></circle>
+              <circle class="ring-arc" cx="50" cy="50" r="46"></circle>
+            </svg>
+            <button class="record-btn" type="button" data-action="record" data-target="word" aria-label="Record the word">
+              <span class="record-icon" aria-hidden="true"></span>
+              <span class="record-time" data-record-time aria-hidden="true"></span>
+            </button>
+          </div>
+          <div class="card-actions">
             <button class="icon-btn play-btn" type="button" data-action="play" data-clip="word" data-way="forward" aria-label="Play the word">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <use class="when-idle" href="#i-play"></use>
@@ -68,9 +87,36 @@
             </button>
           </div>
         </div>
-        <div class="tile" role="group" aria-label="The mimic" data-tile="mimic">
-          <span class="tile-num" aria-hidden="true">2</span>
-          <div class="tile-actions">
+        <div class="card" role="group" aria-label="The mimic" data-card="mimic">
+          <div class="card-head">
+            <span class="card-num" aria-hidden="true">2</span>
+            <span class="card-label">Mimic it</span>
+          </div>
+          <div class="card-aside">
+            <button class="pill" type="button" data-action="play" data-clip="word" data-way="reversed" aria-label="Play the word backwards">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <use class="when-idle" href="#i-back"></use>
+                <use class="when-playing" href="#i-stop"></use>
+              </svg>
+              <span aria-hidden="true">1</span>
+            </button>
+          </div>
+          <div class="alert" data-alert hidden>
+            <p class="alert-title" data-alert-title></p>
+            <p class="alert-text" data-alert-text></p>
+            <button class="btn btn-secondary btn-sm" type="button" data-action="retry">Try again</button>
+          </div>
+          <div class="ring-wrap">
+            <svg class="ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+              <circle class="ring-track" cx="50" cy="50" r="46"></circle>
+              <circle class="ring-arc" cx="50" cy="50" r="46"></circle>
+            </svg>
+            <button class="record-btn" type="button" data-action="record" data-target="mimic" aria-label="Record the mimic">
+              <span class="record-icon" aria-hidden="true"></span>
+              <span class="record-time" data-record-time aria-hidden="true"></span>
+            </button>
+          </div>
+          <div class="card-actions">
             <button class="icon-btn play-btn" type="button" data-action="play" data-clip="mimic" data-way="forward" aria-label="Play the mimic">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <use class="when-idle" href="#i-play"></use>
@@ -87,27 +133,9 @@
         </div>
       </div>
 
-      <div class="alert" data-alert hidden>
-        <p class="alert-title" data-alert-title></p>
-        <p class="alert-text" data-alert-text></p>
-        <button class="btn btn-secondary btn-sm" type="button" data-action="retry">Try again</button>
-      </div>
-
-      <div class="dock">
-        <div class="switch" role="group" aria-label="Next recording">
-          <button class="switch-btn" type="button" data-action="select" data-target="word" aria-label="Record into 1, the word" aria-pressed="true">1</button>
-          <button class="switch-btn" type="button" data-action="select" data-target="mimic" aria-label="Record into 2, the mimic" aria-pressed="false">2</button>
-        </div>
-        <div class="ring-wrap">
-          <svg class="ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-            <circle class="ring-track" cx="50" cy="50" r="46"></circle>
-            <circle class="ring-arc" cx="50" cy="50" r="46"></circle>
-          </svg>
-          <button class="record-btn" type="button" data-action="record" aria-label="Record the word">
-            <span class="record-icon" aria-hidden="true"></span>
-            <span class="record-time" data-record-time aria-hidden="true"></span>
-          </button>
-        </div>
+      <div class="dots">
+        <button class="dot-btn" type="button" data-action="show" data-card="word" aria-label="Card 1, the word" aria-current="true"></button>
+        <button class="dot-btn" type="button" data-action="show" data-card="mimic" aria-label="Card 2, the mimic"></button>
       </div>
     </section>
 
