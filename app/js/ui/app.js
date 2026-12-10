@@ -151,7 +151,7 @@ function renderCards(busy) {
     else dot.removeAttribute('aria-current');
   });
   track.classList.toggle('is-locked', busy);
-  newRoundButton.disabled = busy;
+  newRoundButton.disabled = busy || !(state.hasWord || state.hasMimic || state.error);
 }
 
 function render() {
@@ -300,12 +300,20 @@ function onRecordTap(target) {
   recording.stop();
 }
 
+function flashCleared() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  Object.values(cards).forEach(({ el }) => {
+    el.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' });
+  });
+}
+
 const actions = {
   'new-round': () => {
     stopPlayback();
     if (!dispatch(Event.NEW_ROUND)) return;
     clips = { [Target.MIMIC]: null, [Target.WORD]: null };
     showCard(Target.WORD);
+    flashCleared();
     announce('New round. Record the word.');
   },
   play: (button) => togglePlayback(`${button.dataset.clip}-${button.dataset.way}`),

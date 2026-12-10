@@ -40,14 +40,11 @@
         <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></symbol>
         <symbol id="i-back" viewBox="0 0 24 24" fill="currentColor"><path d="M5 5h2.5v14H5zM19 5v14L9.5 12z"/></symbol>
         <symbol id="i-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
-        <symbol id="i-reset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v6h6"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L2 10"/></symbol>
       </svg>
 
       <header class="game-head">
         <h1 class="mini-mark" id="game-title" tabindex="-1" data-focus>Yalper</h1>
-        <button class="icon-btn icon-btn-sm" type="button" data-action="new-round" aria-label="New round">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-reset"></use></svg>
-        </button>
+        <button class="btn btn-secondary btn-sm game-reset" type="button" data-action="new-round">New round</button>
       </header>
 
       <div class="track" data-track>

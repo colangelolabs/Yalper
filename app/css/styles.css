@@ -210,6 +210,14 @@ body {
   justify-content: space-between;
 }
 
+.game-reset {
+  flex: none;
+  width: auto;
+  color: var(--muted);
+}
+
+.game-reset:disabled { opacity: 0.3; }
+
 .mini-mark {
   margin: 0;
   color: var(--accent);
@@ -259,12 +267,6 @@ body {
   opacity: 0.35;
   cursor: not-allowed;
   transform: none;
-}
-
-.icon-btn-sm {
-  width: 48px;
-  height: 48px;
-  color: var(--muted);
 }
 
 .icon-btn.is-playing {
