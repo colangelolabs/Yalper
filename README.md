@@ -2,13 +2,13 @@
 
 Yalper is a reverse-speech party game for one phone passed between players. Yalper is "replay" backwards.
 
-After the Start page the whole game happens on one screen with three steps:
+After the Start page the whole game happens on one screen with three steps, all always available:
 
-1. Say a word or phrase (up to 10 seconds) and hear it played backwards, as often as you like.
-2. Mimic the backwards sound. The app reverses your mimic, so a good copy sounds like the original.
-3. The next player guesses what was said, then Reveal plays the original.
+1. The word: say a word or phrase (up to 10 seconds), then play it as recorded or backwards, as often as you like.
+2. The mimic: copy the backwards sound. Play your mimic as recorded or backwards; a good copy played backwards sounds like the original.
+3. The next player guesses what was said, then Reveal the word plays the original.
 
-One record button serves whichever recording is due. Redo on a step discards that step's clip (redoing the word also discards the mimic), and New round starts over on the same screen.
+One record button sits under a Word / Mimic switch that says what the next recording is. The switch moves only when you move it, and recording into a slot that already has a clip replaces it once the new one is processed. Nothing plays by itself and no step is locked: a play button is disabled only while its clip does not exist yet, and every control but the record button waits while a recording or its processing is under way. New round clears both clips and sets the switch back to Word.
 
 ## Privacy
 
@@ -50,5 +50,5 @@ The service worker caches the app so it opens offline, and fetches the network f
 ## Where to build next
 
 - `app/js/audio/index.js` is the audio interface: recording, decoding, trimming, reversing and playback. Screens import only this file.
-- `app/js/game/flow.js` is the pure state machine for the game: which clips exist, what is in progress and the current error. Rounds, scoring and prompts belong here and in new modules beside it.
+- `app/js/game/flow.js` is the pure state machine for the game: what the next recording is, which clips exist, what is in progress and the current error. Rounds, scoring and prompts belong here and in new modules beside it.
 - `app/js/ui/app.js` renders the flow's state into the Start page and the game screen in `app/index.html`.

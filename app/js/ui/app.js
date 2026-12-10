@@ -1,5 +1,5 @@
 import * as audio from '../audio/index.js';
-import { Event, Phase, State, initialState, stepOf, transition } from '../game/flow.js';
+import { Event, Phase, State, Target, initialState, transition } from '../game/flow.js';
 
 const Code = audio.AudioErrorCode;
 
@@ -33,10 +33,22 @@ const ERROR_COPY = {
 const copyFor = (code) => ERROR_COPY[code] || ERROR_COPY[Code.RECORDER_FAILED];
 
 const STATUS = {
-  [Phase.PROCESSING_MIMIC]: 'Flipping your mimic…',
-  [Phase.PROCESSING_WORD]: 'Flipping it…',
-  [Phase.RECORDING_MIMIC]: 'Listening…',
-  [Phase.RECORDING_WORD]: 'Listening…',
+  [Phase.PROCESSING]: 'Flipping it…',
+  [Phase.RECORDING]: 'Listening…',
+};
+
+// Each play button names a clip and the direction it plays.
+const SOUNDS = {
+  'mimic-forward': { clip: Target.MIMIC, way: 'forward', announce: 'Playing your mimic as recorded' },
+  'mimic-reversed': { clip: Target.MIMIC, way: 'reversed', announce: 'Playing your mimic backwards' },
+  reveal: { clip: Target.WORD, way: 'forward', announce: 'Playing the original word' },
+  'word-forward': { clip: Target.WORD, way: 'forward', announce: 'Playing your word as recorded' },
+  'word-reversed': { clip: Target.WORD, way: 'reversed', announce: 'Playing your word backwards' },
+};
+
+const READY_COPY = {
+  [Target.MIMIC]: 'Your mimic is ready. Play it as recorded or backwards.',
+  [Target.WORD]: 'Your word is ready. Play it as recorded or backwards.',
 };
 
 const root = document.getElementById('app');
@@ -45,15 +57,17 @@ const startScreen = root.querySelector('[data-screen="start"]');
 const gameScreen = root.querySelector('[data-screen="game"]');
 const find = (selector) => gameScreen.querySelector(selector);
 
-const steps = [...gameScreen.querySelectorAll('[data-step]')].map((item) => ({
-  actions: item.querySelector('[data-actions]'),
-  item,
-  note: item.querySelector('[data-note]'),
-}));
-const actionButtons = [...gameScreen.querySelectorAll('button[data-action]')];
-const lockedWhileBusy = [...gameScreen.querySelectorAll('[data-locks]')];
-const revealButton = find('[data-reveal]');
-const recordArea = find('[data-record-area]');
+const notes = Object.fromEntries(
+  [...gameScreen.querySelectorAll('[data-note]')].map((note) => [
+    note.dataset.note,
+    { idleText: note.textContent, note },
+  ]),
+);
+const playButtons = [...gameScreen.querySelectorAll('[data-action="play"]')].map((button) => {
+  const label = button.querySelector('[data-label]');
+  return { button, idleText: label.textContent, label, sound: button.dataset.sound };
+});
+const switchButtons = [...gameScreen.querySelectorAll('[data-action="select"]')];
 const recordButton = find('[data-action="record"]');
 const recordLabel = find('[data-record-label]');
 const recordTime = find('[data-record-time]');
@@ -67,8 +81,7 @@ const arcLength = 2 * Math.PI * Number(arc.getAttribute('r'));
 arc.setAttribute('stroke-dasharray', String(arcLength));
 
 let state = initialState;
-let original = null;
-let mimic = null;
+let clips = { [Target.MIMIC]: null, [Target.WORD]: null };
 let recording = null;
 let stopping = false;
 let playing = null;
@@ -98,43 +111,35 @@ function stopRing() {
   cancelAnimationFrame(ringFrame);
 }
 
-function stepNotes() {
-  const { hasMimic, hasWord, phase, revealed } = state;
-  let guess = '';
-  if (hasMimic) guess = revealed ? 'Was your guess right?' : 'Pass the phone. Guess out loud, then reveal.';
-  return [
-    hasWord ? '' : STATUS[phase] || 'Tap record, then say a word or a short phrase.',
-    hasWord && !hasMimic ? STATUS[phase] || 'Copy the backwards sound, weird bits and all.' : '',
-    guess,
-  ];
+function hasClip(slot) {
+  return slot === Target.MIMIC ? state.hasMimic : state.hasWord;
 }
 
-function renderSteps() {
-  const { hasMimic, hasWord } = state;
-  const current = stepOf(state);
-  const notes = stepNotes();
-  const hasClip = [hasWord, hasMimic, hasMimic];
-  steps.forEach(({ actions, item, note }, index) => {
-    const number = index + 1;
-    item.classList.toggle('is-current', number === current);
-    item.classList.toggle('is-inactive', number > current);
-    if (number === current) item.setAttribute('aria-current', 'step');
-    else item.removeAttribute('aria-current');
-    note.textContent = notes[index];
-    note.hidden = !notes[index];
-    actions.hidden = !hasClip[index];
+function renderSteps(busy) {
+  const status = STATUS[state.phase];
+  Object.entries(notes).forEach(([slot, { idleText, note }]) => {
+    note.textContent = status && slot === state.target ? status : idleText;
+  });
+  playButtons.forEach(({ button, idleText, label, sound }) => {
+    const isPlaying = playing === sound;
+    button.disabled = busy || !hasClip(SOUNDS[sound].clip);
+    button.classList.toggle('is-playing', isPlaying);
+    label.textContent = isPlaying ? 'Stop' : idleText;
   });
 }
 
-function renderDock() {
-  const { error, hasMimic, hasWord, phase } = state;
+function renderDock(busy) {
+  const { error, phase, target } = state;
   const live = recording !== null;
 
-  recordArea.hidden = hasMimic;
-  newRoundButton.hidden = !hasMimic;
   dock.classList.toggle('is-recording', live);
+  switchButtons.forEach((button) => {
+    button.disabled = busy;
+    button.setAttribute('aria-pressed', String(button.dataset.target === target));
+  });
+  newRoundButton.disabled = busy;
   recordButton.disabled = !(phase === Phase.IDLE || (live && !stopping));
-  recordLabel.textContent = live ? 'Tap to stop' : hasWord ? 'Record your mimic' : 'Record your word';
+  recordLabel.textContent = live ? 'Stop recording' : `Record the ${target}`;
   if (!live) {
     recordTime.textContent = `Up to ${audio.MAX_CLIP_SECONDS} s`;
     drawRing(0);
@@ -155,21 +160,12 @@ function render() {
   if (!inGame) return;
 
   const busy = state.phase !== Phase.IDLE;
-  renderSteps();
-  renderDock();
-  lockedWhileBusy.forEach((button) => {
-    button.disabled = busy;
-  });
-  revealButton.textContent = state.revealed ? 'Play the original' : 'Reveal';
-  revealButton.classList.toggle('btn-primary', !state.revealed);
-  revealButton.classList.toggle('btn-secondary', state.revealed);
-  actionButtons.forEach((button) => {
-    button.classList.toggle('is-playing', button.dataset.action === playing);
-  });
+  renderSteps(busy);
+  renderDock(busy);
 }
 
-function dispatch(event, reason) {
-  const next = transition(state, event, reason);
+function dispatch(event, detail) {
+  const next = transition(state, event, detail);
   if (next === state) return false;
   state = next;
   render();
@@ -181,18 +177,23 @@ function stopPlayback() {
   playing = null;
 }
 
-function playClip(action, buffer, text) {
-  playing = action;
+function togglePlayback(sound) {
+  if (playing === sound) {
+    stopPlayback();
+    announce('Stopped');
+    render();
+    return;
+  }
+  const { announce: text, clip, way } = SOUNDS[sound];
+  const buffer = clips[clip] && clips[clip][way];
+  if (!buffer) return;
+  playing = sound;
   audio.play(buffer, () => {
     playing = null;
     render();
   });
   announce(text);
   render();
-}
-
-function canPlay() {
-  return state.name === State.GAME && state.phase === Phase.IDLE;
 }
 
 function fail(error) {
@@ -202,7 +203,7 @@ function fail(error) {
   announce(`${copy.title}. ${copy.text}`);
 }
 
-async function processClip(blob, isWord) {
+async function processClip(blob, slot) {
   let clip;
   try {
     clip = await audio.processRecording(blob);
@@ -210,11 +211,8 @@ async function processClip(blob, isWord) {
     fail(error);
     return;
   }
-  if (isWord) original = clip;
-  else mimic = clip;
-  if (dispatch(Event.PROCESSED)) {
-    playClip(isWord ? 'play-word' : 'play-mimic', clip.reversed, isWord ? 'Playing your word backwards' : 'Playing your mimic backwards');
-  }
+  clips[slot] = clip;
+  if (dispatch(Event.PROCESSED)) announce(READY_COPY[slot]);
 }
 
 function onRecorded(handle, blob) {
@@ -227,10 +225,10 @@ function onRecorded(handle, blob) {
     announce('Recording cancelled. Tap record when you are ready.');
     return;
   }
-  const isWord = state.phase === Phase.RECORDING_WORD;
+  const slot = state.target;
   dispatch(Event.RECORDED);
   announce('Flipping it');
-  processClip(blob, isWord);
+  processClip(blob, slot);
 }
 
 function onRecordFailed(handle, error) {
@@ -244,7 +242,7 @@ function onRecordFailed(handle, error) {
 async function beginRecording() {
   stopPlayback();
   if (!dispatch(Event.RECORD)) return;
-  announce('Waiting for the microphone');
+  announce(`Waiting for the microphone to record the ${state.target}`);
 
   let handle;
   try {
@@ -260,7 +258,7 @@ async function beginRecording() {
   );
   startRing(handle.startedAt);
   render();
-  announce('Recording');
+  announce(`Recording the ${state.target}`);
   if (document.hidden) handle.cancel();
 }
 
@@ -276,40 +274,15 @@ function onRecordTap() {
 
 const actions = {
   'new-round': () => {
-    if (!canPlay()) return;
     stopPlayback();
-    if (!dispatch(Event.NEW_ROUND)) return;
-    original = null;
-    mimic = null;
-    announce('New round. Record your word.');
+    clips = { [Target.MIMIC]: null, [Target.WORD]: null };
+    if (dispatch(Event.NEW_ROUND)) announce('New round. Record the word.');
   },
-  'play-mimic': () => {
-    if (canPlay() && mimic) playClip('play-mimic', mimic.reversed, 'Playing your mimic backwards');
-  },
-  'play-word': () => {
-    if (canPlay() && original) playClip('play-word', original.reversed, 'Playing your word backwards');
-  },
+  play: (button) => togglePlayback(button.dataset.sound),
   record: onRecordTap,
-  'redo-mimic': () => {
-    if (!canPlay()) return;
-    stopPlayback();
-    if (!dispatch(Event.REDO_MIMIC)) return;
-    mimic = null;
-    announce('Mimic cleared. Record your mimic.');
-  },
-  'redo-word': () => {
-    if (!canPlay()) return;
-    stopPlayback();
-    if (!dispatch(Event.REDO_WORD)) return;
-    original = null;
-    mimic = null;
-    announce('Word cleared. Record your word.');
-  },
   retry: beginRecording,
-  reveal: () => {
-    if (!canPlay() || !state.hasMimic) return;
-    dispatch(Event.REVEAL);
-    playClip('reveal', original.forward, 'Playing the original');
+  select: (button) => {
+    if (dispatch(Event.SELECT, button.dataset.target)) announce(`Next recording: the ${state.target}`);
   },
   start: () => {
     if (!dispatch(Event.START)) return;
@@ -321,7 +294,7 @@ root.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-action]');
   if (!button || button.disabled) return;
   audio.unlock();
-  actions[button.dataset.action]();
+  actions[button.dataset.action](button);
 });
 
 document.addEventListener('visibilitychange', () => {

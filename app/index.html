@@ -39,35 +39,55 @@
       </header>
 
       <ol class="steps">
-        <li class="step" data-step="1">
+        <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <div class="step-body">
-            <h2 class="step-title">Say a word</h2>
-            <p class="step-note" data-note></p>
-            <div class="step-actions" data-actions hidden>
-              <button class="btn btn-secondary btn-sm" type="button" data-action="play-word" data-locks>Play backwards</button>
-              <button class="btn btn-secondary btn-sm btn-redo" type="button" data-action="redo-word" data-locks aria-label="Redo the word">Redo</button>
+          <div class="step-body" role="group" aria-labelledby="step-1-title">
+            <div class="step-head">
+              <h2 class="step-title" id="step-1-title">The word</h2>
+              <p class="step-note" data-note="word">Say a word or phrase</p>
+            </div>
+            <div class="step-actions">
+              <button class="btn btn-secondary btn-sm btn-play" type="button" data-action="play" data-sound="word-forward">
+                <span class="play-icon" aria-hidden="true"></span>
+                <span data-label>As recorded</span>
+              </button>
+              <button class="btn btn-secondary btn-sm btn-play" type="button" data-action="play" data-sound="word-reversed">
+                <span class="play-icon is-reverse" aria-hidden="true"></span>
+                <span data-label>Backwards</span>
+              </button>
             </div>
           </div>
         </li>
-        <li class="step" data-step="2">
+        <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
-          <div class="step-body">
-            <h2 class="step-title">Mimic it backwards</h2>
-            <p class="step-note" data-note></p>
-            <div class="step-actions" data-actions hidden>
-              <button class="btn btn-secondary btn-sm" type="button" data-action="play-mimic" data-locks>Play mimic backwards</button>
-              <button class="btn btn-secondary btn-sm btn-redo" type="button" data-action="redo-mimic" data-locks aria-label="Redo the mimic">Redo</button>
+          <div class="step-body" role="group" aria-labelledby="step-2-title">
+            <div class="step-head">
+              <h2 class="step-title" id="step-2-title">The mimic</h2>
+              <p class="step-note" data-note="mimic">Copy the weird sound</p>
+            </div>
+            <div class="step-actions">
+              <button class="btn btn-secondary btn-sm btn-play" type="button" data-action="play" data-sound="mimic-forward">
+                <span class="play-icon" aria-hidden="true"></span>
+                <span data-label>As recorded</span>
+              </button>
+              <button class="btn btn-secondary btn-sm btn-play" type="button" data-action="play" data-sound="mimic-reversed">
+                <span class="play-icon is-reverse" aria-hidden="true"></span>
+                <span data-label>Backwards</span>
+              </button>
             </div>
           </div>
         </li>
-        <li class="step" data-step="3">
+        <li class="step">
           <span class="step-num" aria-hidden="true">3</span>
-          <div class="step-body">
-            <h2 class="step-title">Guess, then reveal</h2>
-            <p class="step-note" data-note></p>
-            <div class="step-actions" data-actions hidden>
-              <button class="btn btn-primary btn-sm" type="button" data-action="reveal" data-locks data-reveal>Reveal</button>
+          <div class="step-body" role="group" aria-labelledby="step-3-title">
+            <div class="step-head">
+              <h2 class="step-title" id="step-3-title">Guess, then reveal</h2>
+            </div>
+            <div class="step-actions">
+              <button class="btn btn-secondary btn-sm btn-play" type="button" data-action="play" data-sound="reveal">
+                <span class="play-icon" aria-hidden="true"></span>
+                <span data-label>Reveal the word</span>
+              </button>
             </div>
           </div>
         </li>
@@ -79,18 +99,22 @@
           <p class="alert-text" data-alert-text></p>
           <button class="btn btn-secondary btn-sm" type="button" data-action="retry">Try again</button>
         </div>
-        <div class="ring-wrap" data-record-area>
+        <div class="switch" role="group" aria-label="Next recording">
+          <button class="switch-btn" type="button" data-action="select" data-target="word" aria-pressed="true">Word</button>
+          <button class="switch-btn" type="button" data-action="select" data-target="mimic" aria-pressed="false">Mimic</button>
+        </div>
+        <div class="ring-wrap">
           <svg class="ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
             <circle class="ring-track" cx="50" cy="50" r="46"></circle>
             <circle class="ring-arc" cx="50" cy="50" r="46"></circle>
           </svg>
           <button class="record-btn" type="button" data-action="record">
             <span class="record-icon" aria-hidden="true"></span>
-            <span class="record-label" data-record-label>Record your word</span>
+            <span class="record-label" data-record-label>Record the word</span>
             <span class="record-time" data-record-time aria-hidden="true"></span>
           </button>
         </div>
-        <button class="btn btn-primary" type="button" data-action="new-round" data-locks hidden>New round</button>
+        <button class="btn btn-quiet" type="button" data-action="new-round">New round</button>
       </div>
     </section>
 
