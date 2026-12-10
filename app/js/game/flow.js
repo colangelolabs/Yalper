@@ -3,21 +3,29 @@
 // event means nothing in the current state.
 //
 // START: { name }
-// GAME:  { name, phase, hasWord, hasMimic, revealed, error }
-//   phase  what is in progress; recording includes opening the microphone
-//   error  the reason of the last failure, or null
+// GAME:  { name, target, phase, hasWord, hasMimic, error }
+//   target  what the next recording is: the word or the mimic; only SELECT
+//           and NEW_ROUND change it
+//   phase   what is in progress; recording includes opening the microphone
+//   error   the reason of the last failure, or null
+//
+// A clip flag turns on when its recording has been processed and stays on
+// through later failures and cancels, so a re-record keeps the old clip.
 
 export const State = Object.freeze({
   GAME: 'game',
   START: 'start',
 });
 
+export const Target = Object.freeze({
+  MIMIC: 'mimic',
+  WORD: 'word',
+});
+
 export const Phase = Object.freeze({
   IDLE: 'idle',
-  PROCESSING_MIMIC: 'processingMimic',
-  PROCESSING_WORD: 'processingWord',
-  RECORDING_MIMIC: 'recordingMimic',
-  RECORDING_WORD: 'recordingWord',
+  PROCESSING: 'processing',
+  RECORDING: 'recording',
 });
 
 export const Event = Object.freeze({
@@ -27,75 +35,66 @@ export const Event = Object.freeze({
   PROCESSED: 'processed',
   RECORD: 'record',
   RECORDED: 'recorded',
-  REDO_MIMIC: 'redoMimic',
-  REDO_WORD: 'redoWord',
-  REVEAL: 'reveal',
+  SELECT: 'select',
   START: 'start',
 });
 
-const freshRound = { error: null, hasMimic: false, hasWord: false, revealed: false };
+const freshRound = Object.freeze({
+  error: null,
+  hasMimic: false,
+  hasWord: false,
+  phase: Phase.IDLE,
+  target: Target.WORD,
+});
 
 export const initialState = Object.freeze({ name: State.START });
 
-const firstRound = Object.freeze({ name: State.GAME, phase: Phase.IDLE, ...freshRound });
+const firstRound = Object.freeze({ name: State.GAME, ...freshRound });
 
 const update = (state, changes) => Object.freeze({ ...state, ...changes });
 
-const processingAfter = {
-  [Phase.RECORDING_MIMIC]: Phase.PROCESSING_MIMIC,
-  [Phase.RECORDING_WORD]: Phase.PROCESSING_WORD,
+const clipFlag = {
+  [Target.MIMIC]: 'hasMimic',
+  [Target.WORD]: 'hasWord',
 };
 
-const clipAfter = {
-  [Phase.PROCESSING_MIMIC]: { hasMimic: true },
-  [Phase.PROCESSING_WORD]: { hasWord: true },
-};
+export const hasClip = (state, target) => state[clipFlag[target]];
 
-// The step that needs the player: 1 say a word, 2 mimic it, 3 guess and reveal.
-export function stepOf(state) {
-  if (!state.hasWord) return 1;
-  return state.hasMimic ? 3 : 2;
-}
-
-function whenIdle(state, event) {
+function whenIdle(state, event, detail) {
   switch (event) {
     case Event.NEW_ROUND:
-      return state.hasMimic ? update(state, freshRound) : state;
+      return update(state, freshRound);
     case Event.RECORD:
-      if (state.hasMimic) return state;
-      return update(state, {
-        error: null,
-        phase: state.hasWord ? Phase.RECORDING_MIMIC : Phase.RECORDING_WORD,
-      });
-    case Event.REDO_MIMIC:
-      return state.hasMimic ? update(state, { error: null, hasMimic: false, revealed: false }) : state;
-    case Event.REDO_WORD:
-      return state.hasWord ? update(state, freshRound) : state;
-    case Event.REVEAL:
-      return state.hasMimic && !state.revealed ? update(state, { error: null, revealed: true }) : state;
+      return update(state, { error: null, phase: Phase.RECORDING });
+    case Event.SELECT:
+      return Object.values(Target).includes(detail) && detail !== state.target
+        ? update(state, { target: detail })
+        : state;
     default:
       return state;
   }
 }
 
-function whenBusy(state, event, reason) {
-  const { phase } = state;
+function whenBusy(state, event, detail) {
   switch (event) {
     case Event.CANCEL:
-      return processingAfter[phase] ? update(state, { phase: Phase.IDLE }) : state;
+      return state.phase === Phase.RECORDING ? update(state, { phase: Phase.IDLE }) : state;
     case Event.FAIL:
-      return update(state, { error: reason || 'unknown', phase: Phase.IDLE });
+      return update(state, { error: detail || 'unknown', phase: Phase.IDLE });
     case Event.PROCESSED:
-      return clipAfter[phase] ? update(state, { ...clipAfter[phase], error: null, phase: Phase.IDLE }) : state;
+      return state.phase === Phase.PROCESSING
+        ? update(state, { [clipFlag[state.target]]: true, error: null, phase: Phase.IDLE })
+        : state;
     case Event.RECORDED:
-      return processingAfter[phase] ? update(state, { phase: processingAfter[phase] }) : state;
+      return state.phase === Phase.RECORDING ? update(state, { phase: Phase.PROCESSING }) : state;
     default:
       return state;
   }
 }
 
-// reason is an opaque string for FAIL; the state carries it as error.
-export function transition(state, event, reason) {
+// detail is the reason for FAIL (an opaque string kept as error) and the
+// target for SELECT.
+export function transition(state, event, detail) {
   if (state.name === State.START) return event === Event.START ? firstRound : state;
-  return state.phase === Phase.IDLE ? whenIdle(state, event) : whenBusy(state, event, reason);
+  return state.phase === Phase.IDLE ? whenIdle(state, event, detail) : whenBusy(state, event, detail);
 }
