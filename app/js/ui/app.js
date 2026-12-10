@@ -43,8 +43,24 @@ const startScreen = root.querySelector('[data-screen="start"]');
 const gameScreen = root.querySelector('[data-screen="game"]');
 const find = (selector) => gameScreen.querySelector(selector);
 
-const tiles = Object.fromEntries(
-  [...gameScreen.querySelectorAll('[data-tile]')].map((tile) => [tile.dataset.tile, tile]),
+const track = find('[data-track]');
+const cards = Object.fromEntries(
+  [...gameScreen.querySelectorAll('[data-card]')].map((el) => {
+    const arc = el.querySelector('.ring-arc');
+    const part = (selector) => el.querySelector(selector);
+    return [
+      el.dataset.card,
+      {
+        alert: part('[data-alert]'),
+        alertText: part('[data-alert-text]'),
+        alertTitle: part('[data-alert-title]'),
+        arc,
+        el,
+        record: part('[data-action="record"]'),
+        time: part('[data-record-time]'),
+      },
+    ];
+  }),
 );
 const playButtons = [...gameScreen.querySelectorAll('[data-action="play"]')].map((button) => {
   const { clip, way } = button.dataset;
@@ -58,16 +74,10 @@ const playButtons = [...gameScreen.querySelectorAll('[data-action="play"]')].map
     way,
   };
 });
-const switchButtons = [...gameScreen.querySelectorAll('[data-action="select"]')];
-const recordButton = find('[data-action="record"]');
-const recordTime = find('[data-record-time]');
+const dots = [...gameScreen.querySelectorAll('[data-action="show"]')];
 const newRoundButton = find('[data-action="new-round"]');
-const alertBox = find('[data-alert]');
-const alertTitle = find('[data-alert-title]');
-const alertText = find('[data-alert-text]');
-const arc = find('.ring-arc');
-const arcLength = 2 * Math.PI * Number(arc.getAttribute('r'));
-arc.setAttribute('stroke-dasharray', String(arcLength));
+const arcLength = 2 * Math.PI * Number(cards[Target.WORD].arc.getAttribute('r'));
+Object.values(cards).forEach(({ arc }) => arc.setAttribute('stroke-dasharray', String(arcLength)));
 
 let state = initialState;
 let clips = { [Target.MIMIC]: null, [Target.WORD]: null };
@@ -75,22 +85,24 @@ let recording = null;
 let stopping = false;
 let playing = null;
 let ringFrame = 0;
+let showing = Target.WORD;
+let showFrame = 0;
 
 function announce(text) {
   statusLine.textContent = text;
 }
 
-function drawRing(fraction) {
+function drawRing({ arc }, fraction) {
   arc.setAttribute('stroke-dashoffset', String(arcLength * (1 - fraction)));
 }
 
-function startRing(startedAt) {
+function startRing(startedAt, card) {
   const tick = () => {
     const elapsed = (performance.now() - startedAt) / 1000;
     const left = Math.max(0, Math.ceil(audio.MAX_CLIP_SECONDS - elapsed));
     const text = `${left} s`;
-    drawRing(Math.min(1, elapsed / audio.MAX_CLIP_SECONDS));
-    if (recordTime.textContent !== text) recordTime.textContent = text;
+    drawRing(card, Math.min(1, elapsed / audio.MAX_CLIP_SECONDS));
+    if (card.time.textContent !== text) card.time.textContent = text;
     if (elapsed < audio.MAX_CLIP_SECONDS) ringFrame = requestAnimationFrame(tick);
   };
   tick();
@@ -100,41 +112,46 @@ function stopRing() {
   cancelAnimationFrame(ringFrame);
 }
 
-function renderTiles(busy) {
-  Object.entries(tiles).forEach(([clip, tile]) => {
-    tile.classList.toggle('is-processing', state.phase === Phase.PROCESSING && state.target === clip);
+function renderCards(busy) {
+  const { error, phase } = state;
+  const live = recording !== null;
+
+  Object.entries(cards).forEach(([target, card]) => {
+    const mine = state.target === target;
+    const recordingHere = live && mine;
+
+    card.el.classList.toggle('is-processing', phase === Phase.PROCESSING && mine);
+    card.record.classList.toggle('is-recording', recordingHere);
+    card.record.disabled = !(phase === Phase.IDLE || (recordingHere && !stopping));
+    card.record.setAttribute('aria-label', recordingHere ? 'Stop recording' : `Record the ${target}`);
+    if (!recordingHere) {
+      card.time.textContent = '';
+      drawRing(card, 0);
+    }
+
+    card.alert.hidden = !(mine && error);
+    card.el.classList.toggle('has-error', !card.alert.hidden);
+    if (!card.alert.hidden) {
+      const copy = copyFor(error);
+      card.alertTitle.textContent = copy.title;
+      card.alertText.textContent = copy.text;
+    }
   });
+
   playButtons.forEach(({ button, clip, idleLabel, sound }) => {
     const isPlaying = playing === sound;
     button.disabled = busy || !hasClip(state, clip);
     button.classList.toggle('is-playing', isPlaying);
     button.setAttribute('aria-label', isPlaying ? idleLabel.replace(/^Play/, 'Stop') : idleLabel);
   });
-}
 
-function renderDock(busy) {
-  const { error, phase, target } = state;
-  const live = recording !== null;
-
-  recordButton.classList.toggle('is-recording', live);
-  switchButtons.forEach((button) => {
-    button.disabled = busy;
-    button.setAttribute('aria-pressed', String(button.dataset.target === target));
+  dots.forEach((dot) => {
+    dot.disabled = busy;
+    if (dot.dataset.card === showing) dot.setAttribute('aria-current', 'true');
+    else dot.removeAttribute('aria-current');
   });
+  track.classList.toggle('is-locked', busy);
   newRoundButton.disabled = busy;
-  recordButton.disabled = !(phase === Phase.IDLE || (live && !stopping));
-  recordButton.setAttribute('aria-label', live ? 'Stop recording' : `Record the ${target}`);
-  if (!live) {
-    recordTime.textContent = '';
-    drawRing(0);
-  }
-
-  alertBox.hidden = !error;
-  if (error) {
-    const copy = copyFor(error);
-    alertTitle.textContent = copy.title;
-    alertText.textContent = copy.text;
-  }
 }
 
 function render() {
@@ -143,9 +160,36 @@ function render() {
   gameScreen.hidden = !inGame;
   if (!inGame) return;
 
-  const busy = state.phase !== Phase.IDLE;
-  renderTiles(busy);
-  renderDock(busy);
+  renderCards(state.phase !== Phase.IDLE);
+}
+
+function updateShowing() {
+  showFrame = 0;
+  if (gameScreen.hidden) return;
+  const trackBox = track.getBoundingClientRect();
+  const middle = trackBox.left + trackBox.width / 2;
+  let nearest = showing;
+  let nearestDistance = Infinity;
+  Object.entries(cards).forEach(([target, { el }]) => {
+    const box = el.getBoundingClientRect();
+    const distance = Math.abs(box.left + box.width / 2 - middle);
+    if (distance < nearestDistance) {
+      nearest = target;
+      nearestDistance = distance;
+    }
+  });
+  if (nearest === showing) return;
+  showing = nearest;
+  render();
+}
+
+function showCard(target) {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cards[target].el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
+}
+
+function queueShowing() {
+  if (!showFrame) showFrame = requestAnimationFrame(updateShowing);
 }
 
 function dispatch(event, detail) {
@@ -223,9 +267,9 @@ function onRecordFailed(handle, error) {
   fail(error);
 }
 
-async function beginRecording() {
+async function beginRecording(target) {
   stopPlayback();
-  if (!dispatch(Event.RECORD)) return;
+  if (!dispatch(Event.RECORD, target)) return;
   announce(`Waiting for the microphone to record the ${state.target}`);
 
   let handle;
@@ -240,15 +284,15 @@ async function beginRecording() {
     (blob) => onRecorded(handle, blob),
     (error) => onRecordFailed(handle, error),
   );
-  startRing(handle.startedAt);
+  startRing(handle.startedAt, cards[state.target]);
   render();
   announce(`Recording the ${state.target}`);
   if (document.hidden) handle.cancel();
 }
 
-function onRecordTap() {
+function onRecordTap(target) {
   if (!recording) {
-    beginRecording();
+    beginRecording(target);
     return;
   }
   stopping = true;
@@ -261,14 +305,13 @@ const actions = {
     stopPlayback();
     if (!dispatch(Event.NEW_ROUND)) return;
     clips = { [Target.MIMIC]: null, [Target.WORD]: null };
+    showCard(Target.WORD);
     announce('New round. Record the word.');
   },
   play: (button) => togglePlayback(`${button.dataset.clip}-${button.dataset.way}`),
-  record: onRecordTap,
-  retry: beginRecording,
-  select: (button) => {
-    if (dispatch(Event.SELECT, button.dataset.target)) announce(`Next recording: the ${state.target}`);
-  },
+  record: (button) => onRecordTap(button.dataset.target),
+  retry: () => beginRecording(state.target),
+  show: (button) => showCard(button.dataset.card),
   start: () => {
     if (!dispatch(Event.START)) return;
     find('[data-focus]').focus({ preventScroll: true });
@@ -281,6 +324,9 @@ root.addEventListener('click', (event) => {
   audio.unlock();
   actions[button.dataset.action](button);
 });
+
+track.addEventListener('scroll', queueShowing, { passive: true });
+window.addEventListener('resize', queueShowing);
 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
