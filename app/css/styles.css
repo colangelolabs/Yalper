@@ -65,6 +65,15 @@ body {
     max(20px, env(safe-area-inset-left));
 }
 
+/* Browsers without dvh (Safari before 15.4) size to the visible area with fill-available. */
+@supports not (height: 100dvh) {
+  html,
+  body,
+  .app { height: -webkit-fill-available; }
+
+  body { min-height: 0; }
+}
+
 .screen {
   display: flex;
   flex: 1;

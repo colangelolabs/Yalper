@@ -117,7 +117,6 @@ function renderSteps() {
   steps.forEach(({ actions, item, note }, index) => {
     const number = index + 1;
     item.classList.toggle('is-current', number === current);
-    item.classList.toggle('is-done', number < current);
     item.classList.toggle('is-inactive', number > current);
     if (number === current) item.setAttribute('aria-current', 'step');
     else item.removeAttribute('aria-current');
