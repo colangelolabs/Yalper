@@ -130,6 +130,7 @@ function renderCards(busy) {
     }
 
     card.alert.hidden = !(mine && error);
+    card.el.classList.toggle('has-error', !card.alert.hidden);
     if (!card.alert.hidden) {
       const copy = copyFor(error);
       card.alertTitle.textContent = copy.title;

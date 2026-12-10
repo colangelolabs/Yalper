@@ -90,11 +90,9 @@ body {
 .screen-top {
   min-height: 0;
   margin: -6px;
-  padding: 6px;
+  padding: 14px 6px 6px;
   overflow-y: auto;
 }
-
-.screen-top { padding-top: 14px; }
 
 .screen-bottom {
   display: flex;
@@ -440,6 +438,10 @@ body {
   border: 2px solid var(--muted);
   border-radius: 16px;
 }
+
+.card.has-error { --ring: 128px; }
+
+.card.has-error .record-icon { width: 28px; height: 28px; }
 
 .alert-title {
   margin: 0;
