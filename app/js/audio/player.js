@@ -1,4 +1,4 @@
-import { setSessionType } from './session.js';
+import { msUntilSettled, setSessionType } from './session.js';
 
 let context = null;
 let current = null;
@@ -16,15 +16,28 @@ export function unlock() {
   getContext().resume().catch(() => {});
 }
 
-// Plays one buffer, stopping the one already playing. onEnded runs only when
-// the buffer plays to its end, not when stop() or another play() cuts it off.
-export function play(buffer, onEnded) {
-  stop();
-  setSessionType('playback');
+// A source scheduled for the instant it is created can lose its first moment
+// while the output is still starting up.
+const START_LEAD_SECONDS = 0.1;
+
+// Incremented by every play() and stop(); a play still waiting for the output
+// gives up when the number it started with is no longer current.
+let playId = 0;
+
+// Longest play() waits for resume() to settle; a context that runs while the
+// promise stays pending still plays.
+const RESUME_WAIT_MS = 500;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function startWhenReady(id, buffer, onEnded) {
   const ctx = getContext();
-  // iOS suspends the context after recording and after backgrounding. The
-  // source is scheduled now and sounds once the context is running again.
-  ctx.resume().catch(() => {});
+  // iOS suspends the context after recording and after backgrounding.
+  await Promise.race([ctx.resume().catch(() => {}), sleep(RESUME_WAIT_MS)]);
+  if (id !== playId) return;
+  const wait = msUntilSettled();
+  if (wait > 0) await sleep(wait);
+  if (id !== playId) return;
   const source = ctx.createBufferSource();
   source.buffer = buffer;
   source.connect(ctx.destination);
@@ -34,10 +47,22 @@ export function play(buffer, onEnded) {
     if (onEnded) onEnded();
   };
   current = source;
-  source.start();
+  source.start(ctx.currentTime + START_LEAD_SECONDS);
+}
+
+// Plays one buffer, stopping the one already playing. The clip starts once the
+// context is running and the microphone has been closed for MIC_SETTLE_MS; a
+// stop() or newer play() before then means it never starts. onEnded runs only
+// when the buffer plays to its end, not when stop() or another play() cuts it
+// off.
+export function play(buffer, onEnded) {
+  stop();
+  setSessionType('playback');
+  startWhenReady(playId, buffer, onEnded);
 }
 
 export function stop() {
+  playId += 1;
   if (!current) return;
   const source = current;
   current = null;

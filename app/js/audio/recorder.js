@@ -1,7 +1,12 @@
 import { AudioError, AudioErrorCode } from './errors.js';
-import { setSessionType } from './session.js';
+import { noteMicReleased, setSessionType } from './session.js';
 
 export const MAX_CLIP_SECONDS = 10;
+
+// People tap stop as they finish the word, and audio still in the capture
+// pipeline then never reaches the recorder. Recording on for this long keeps
+// the end of the word; trimming removes the extra silence.
+const STOP_TAIL_MS = 300;
 
 // iOS Safari records audio/mp4 and Android Chrome audio/webm; with neither
 // supported the browser picks its own container.
@@ -47,6 +52,7 @@ function micErrorCode(error) {
 
 function releaseStream(stream) {
   stream.getTracks().forEach((track) => track.stop());
+  noteMicReleased();
 }
 
 // Starts recording and resolves once the microphone is live. The returned
@@ -54,8 +60,9 @@ function releaseStream(stream) {
 //   startedAt  performance.now() when recording began
 //   finished   a promise of the recorded Blob, or null after cancel(); it
 //              settles after stop(), cancel() or the MAX_CLIP_SECONDS cap
-//   stop()     ends the recording and keeps it
-//   cancel()   ends the recording and discards it
+//   stop()     ends the recording and keeps it, after STOP_TAIL_MS more
+//              recording but never past MAX_CLIP_SECONDS; repeat calls do nothing
+//   cancel()   ends the recording at once and discards it, even during the tail
 // The microphone is released as soon as recording ends, so the next
 // recording asks for the stream again (iOS keeps playback quiet while the
 // microphone is open).
@@ -81,14 +88,24 @@ export async function startRecording() {
   const chunks = [];
   let cancelled = false;
   let capTimer = null;
+  let tailTimer = null;
+
+  const stopNow = () => {
+    clearTimeout(capTimer);
+    clearTimeout(tailTimer);
+    if (recorder.state === 'recording') recorder.stop();
+  };
 
   const stop = () => {
-    if (recorder.state === 'recording') recorder.stop();
+    if (recorder.state === 'recording' && tailTimer === null) {
+      tailTimer = setTimeout(stopNow, STOP_TAIL_MS);
+    }
   };
 
   const finished = new Promise((resolve, reject) => {
     const settle = () => {
       clearTimeout(capTimer);
+      clearTimeout(tailTimer);
       releaseStream(stream);
     };
     recorder.ondataavailable = (event) => {
@@ -114,7 +131,7 @@ export async function startRecording() {
     releaseStream(stream);
     throw new AudioError(AudioErrorCode.RECORDER_FAILED);
   }
-  capTimer = setTimeout(stop, MAX_CLIP_SECONDS * 1000);
+  capTimer = setTimeout(stopNow, MAX_CLIP_SECONDS * 1000);
 
   return {
     startedAt: performance.now(),
@@ -122,7 +139,7 @@ export async function startRecording() {
     stop,
     cancel: () => {
       cancelled = true;
-      stop();
+      stopNow();
     },
   };
 }
